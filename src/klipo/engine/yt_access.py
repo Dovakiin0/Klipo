@@ -103,13 +103,13 @@ MODES = ("auto", "off", "browser", "file")
 
 def settings() -> Dict:
     """What the user has chosen, with the defaults filled in."""
-    mode = (config.YOUTUBE_COOKIES_MODE or "auto").lower()
+    mode = (config.get_setting("YOUTUBE_COOKIES_MODE", "auto", "KLIPO_COOKIES_MODE") or "auto").lower()
     if mode not in MODES:
         mode = "auto"
     return {
         "mode": mode,
-        "browser": config.YOUTUBE_COOKIES_BROWSER,
-        "file": config.YOUTUBE_COOKIES_FILE,
+        "browser": config.get_setting("YOUTUBE_COOKIES_BROWSER", "", "KLIPO_COOKIES_BROWSER"),
+        "file": config.get_setting("YOUTUBE_COOKIES_FILE", "", "KLIPO_COOKIES_FILE", "YTDLP_COOKIES"),
     }
 
 
@@ -144,23 +144,21 @@ _COOKIE_FILE_NAMES = (
 
 
 def cookie_file_places() -> List[str]:
-    """Folders a dropped-in cookies.txt is looked for, in order.
-
-    Exporting cookies is already more than most people want to do; making them
-    then find a settings panel and paste a path is where the rest give up. So a
-    file left in either folder the app already talks about -- the one holding
-    settings, and the one holding their clips -- is picked up on its own.
-    """
+    """Folders a dropped-in cookies.txt is looked for, in order."""
     places = []
     try:
         places.append(str(config.config_dir()))
     except Exception:
         pass
     try:
+        places.append(os.getcwd())
+    except Exception:
+        pass
+    try:
         places.append(str(config.output_root()))
     except Exception:
         pass
-    return places
+    return list(dict.fromkeys(places))
 
 
 def discovered_cookie_file() -> Optional[str]:
@@ -174,18 +172,96 @@ def discovered_cookie_file() -> Optional[str]:
 
 
 def _cookie_file() -> Optional[str]:
-    """A cookies.txt to use, from the environment, the settings file, or a drop.
-
-    The environment wins, matching how every other setting in this app behaves,
-    and gives someone running from source a way to point at a jar without
-    touching the UI. A discovered file comes last: an explicit choice always
-    beats a guess.
-    """
-    path = (os.getenv("YTDLP_COOKIES", "").strip()
-            or config.YOUTUBE_COOKIES_FILE)
+    """A cookies.txt to use, from runtime/env, settings.json, or auto-discovery."""
+    path = config.get_setting("YOUTUBE_COOKIES_FILE", "", "KLIPO_COOKIES_FILE", "YTDLP_COOKIES")
     if path and os.path.isfile(os.path.expanduser(path)):
         return os.path.expanduser(path)
     return discovered_cookie_file()
+
+
+def save_cookie_file(content: bytes) -> Dict:
+    """Save uploaded `cookies.txt` bytes into `config_dir()`, validate, and persist settings."""
+    dest = config.config_dir() / "cookies.txt"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(".txt.tmp")
+    tmp.write_bytes(content)
+    try:
+        os.chmod(tmp, 0o600)
+    except OSError:
+        pass
+    os.replace(tmp, dest)
+
+    res = check_file(str(dest))
+    if not res["ok"]:
+        dest.unlink(missing_ok=True)
+        return res
+
+    config.save_settings({
+        "YOUTUBE_COOKIES_MODE": "file",
+        "YOUTUBE_COOKIES_FILE": str(dest),
+    })
+    reset()
+    return {**res, "settings": settings()}
+
+
+def set_cookie_settings(*, mode: Optional[str] = None, browser: Optional[str] = None,
+                        file_path: Optional[str] = None) -> Dict:
+    """Persist cookie mode/browser/file settings, validating file_path if provided."""
+    updates: Dict[str, str] = {}
+    if mode is not None:
+        m = mode.strip().lower()
+        if m not in MODES:
+            raise ValueError(f"Unsupported cookie mode {mode!r}. Use {', '.join(MODES)}.")
+        updates["YOUTUBE_COOKIES_MODE"] = m
+    if browser is not None:
+        updates["YOUTUBE_COOKIES_BROWSER"] = browser.strip()
+    if file_path is not None:
+        cleaned = os.path.expanduser(file_path.strip().strip('"'))
+        if cleaned:
+            check = check_file(cleaned)
+            if not check["ok"]:
+                raise ValueError(check["reason"] or "Invalid cookies.txt file.")
+            updates["YOUTUBE_COOKIES_FILE"] = cleaned
+            if mode is None:
+                updates["YOUTUBE_COOKIES_MODE"] = "file"
+        else:
+            updates["YOUTUBE_COOKIES_FILE"] = ""
+    if updates:
+        config.save_settings(updates)
+        reset()
+    return status_summary()
+
+
+def clear_cookie_file() -> Dict:
+    """Remove saved `cookies.txt` in `config_dir()` and clear file setting."""
+    saved = config.config_dir() / "cookies.txt"
+    if saved.exists():
+        saved.unlink(missing_ok=True)
+    work_copy = config.config_dir() / _WORKING_COPY
+    if work_copy.exists():
+        work_copy.unlink(missing_ok=True)
+    cfg = settings()
+    updates = {"YOUTUBE_COOKIES_FILE": ""}
+    if cfg["mode"] == "file":
+        updates["YOUTUBE_COOKIES_MODE"] = "auto"
+    config.save_settings(updates)
+    reset()
+    return status_summary()
+
+
+def status_summary() -> Dict:
+    """Complete cookie configuration & validation summary for CLI and UI."""
+    cfg = settings()
+    active_file = _cookie_file()
+    file_check = check_file(active_file) if active_file else None
+    return {
+        **cfg,
+        "active_file": active_file or "",
+        "discovered_file": discovered_cookie_file() or "",
+        "places": cookie_file_places(),
+        "check": file_check,
+        "browsers": list(_BROWSERS),
+    }
 
 
 def check_file(path: str) -> Dict:

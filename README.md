@@ -22,12 +22,11 @@ Klipo extracts the deterministic media, transcription, computer-vision framing, 
 ### Option A: Install `klipo` globally with `uv` (recommended)
 
 ```bash
-uv tool install --python 3.13 https://github.com/your-org/klipo.git
-# Or from a local clone:
-uv tool install --python 3.13 /path/to/Klipo
+# CPU / macOS / standard install:
+uv tool install --python 3.13 "git+https://github.com/Dovakiin0/Klipo.git"
 
-# Optional NVIDIA CUDA libs for faster GPU transcription:
-uv tool install --python 3.13 "/path/to/Klipo[nvidia]"
+# Windows / Linux with NVIDIA GPU (adds CUDA libraries for ~5x faster Whisper):
+uv tool install --python 3.13 "klipo[nvidia] @ git+https://github.com/Dovakiin0/Klipo.git"
 ```
 
 Verify everything is ready:
@@ -79,4 +78,16 @@ klipo render klipo_work/bundle.json --plan klipo_work/plan.json --out klipo_work
 
 # Or render a 16:9 compilation
 klipo compile --plan klipo_work/compile.json --out klipo_work/compilation.mp4 --json
+
+# 6. Open the lightweight Studio UI to preview clips & upload to YouTube
+klipo ui klipo_work
 ```
+
+---
+
+## Clip Review UI, YouTube Upload & `cookies.txt`
+
+Klipo includes a focused local web UI (`klipo ui`) whose only job is:
+- **Live clip preview** (auto-watches your working directory for rendered shorts & 16:9 compilations)
+- **Direct YouTube upload** (resumable Data API v3 upload using your Google Desktop App OAuth client JSON)
+- **`yt-dlp` `cookies.txt` management** (drag-and-drop `cookies.txt` in Settings, or run `klipo cookies set path/to/cookies.txt`)

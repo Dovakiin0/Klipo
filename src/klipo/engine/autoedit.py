@@ -930,16 +930,3 @@ def polish(results: List[Dict], opts: Options, language: Optional[str] = None,
                 r["hook_peak_offset"] = round(remap(float(peak) - float(start),
                                                     plan.keeps), 3)
 
-
-def _plan_broll(plans: List[Tuple[Dict, Plan]], llm_fn) -> None:
-    from . import broll
-
-    picks = broll.pick_moments(
-        [{"words": p.words, "duration": p.new_duration} for _, p in plans], llm_fn)
-    used: set = set()
-    for i, moments in picks.items():
-        plan = plans[i][1]
-        for m in moments:
-            path = broll.fetch(m["query"], m["seconds"], plan.width, plan.height, used)
-            if path:
-                plan.broll.append({**m, "path": path})

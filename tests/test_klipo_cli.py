@@ -4,12 +4,24 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import threading
+import urllib.request
 from pathlib import Path
 
 import pytest
 
-from klipo.engine import boundaries, captions, chunking, faces, layout_spec
+from klipo.engine import (
+    boundaries,
+    captions,
+    chunking,
+    config,
+    faces,
+    layout_spec,
+    youtube_upload,
+    yt_access,
+)
 from klipo.engine.bundled import asset_dir
+from klipo.ui.server import create_server
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -55,6 +67,7 @@ def test_plugin_manifests_and_skill_frontmatter() -> None:
     for rel in ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
         data = json.loads((ROOT / rel).read_text(encoding="utf-8"))
         assert data["name"] == "klipo"
+        assert data.get("version")
 
     skill_text = (ROOT / "skills" / "klipo" / "SKILL.md").read_text(encoding="utf-8")
     assert skill_text.startswith("---")
@@ -174,3 +187,122 @@ def test_cli_frames_render_and_compile_smoke(tmp_path: Path) -> None:
     assert c_data["ok"] is True
     assert comp_out.is_file() and comp_out.stat().st_size > 1000
     assert len(c_data["chapters"]) == 2
+
+
+def test_persistent_settings_and_cookies(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    cfg_dir = tmp_path / "klipo_cfg"
+    monkeypatch.setenv("KLIPO_CONFIG_DIR", str(cfg_dir))
+
+    config.save_settings({"FOO": "bar"})
+    assert config.load_settings()["FOO"] == "bar"
+
+    netscape = "\n".join([
+        "# Netscape HTTP Cookie File",
+        ".youtube.com\tTRUE\t/\tTRUE\t2147483647\tSID\tfake_sid_value",
+        ".youtube.com\tTRUE\t/\tFALSE\t2147483647\tPREF\tf4=4000000",
+    ]).encode("utf-8")
+
+    saved = yt_access.save_cookie_file(netscape)
+    assert saved["ok"] is True
+    assert saved["signed_in"] is True
+    assert saved["cookies"] == 2
+    assert (cfg_dir / "cookies.txt").is_file()
+
+    cleared = yt_access.clear_cookie_file()
+    assert not (cfg_dir / "cookies.txt").exists()
+    assert cleared["mode"] == "auto"
+
+
+def test_youtube_client_parser_and_metadata_validation() -> None:
+    desktop_json = json.dumps({
+        "installed": {
+            "client_id": "123456.apps.googleusercontent.com",
+            "client_secret": "secret-xyz",
+        }
+    })
+    parsed = youtube_upload.parse_client(desktop_json)
+    assert parsed["id"] == "123456.apps.googleusercontent.com"
+
+    web_json = json.dumps({
+        "web": {
+            "client_id": "123456.apps.googleusercontent.com",
+            "client_secret": "secret-xyz",
+        }
+    })
+    with pytest.raises(ValueError, match="Desktop app"):
+        youtube_upload.parse_client(web_json)
+
+    meta = youtube_upload.build_metadata(
+        title="Great Clutch Moment",
+        description="Plain description",
+        tags="gaming, clutch",
+        privacy="private",
+        publish_at=None,
+        made_for_kids=False,
+        category="20",
+    )
+    assert meta["snippet"]["title"] == "Great Clutch Moment"
+    assert meta["status"]["privacyStatus"] == "private"
+
+    with pytest.raises(ValueError, match="< or >"):
+        youtube_upload.build_metadata("Bad <Title>", "", [], "private", None, False, "22")
+
+
+def test_klipo_ui_server_runs_and_range_streaming(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("KLIPO_CONFIG_DIR", str(tmp_path / "klipo_cfg"))
+    work = tmp_path / "run_one"
+    shorts = work / "shorts"
+    shorts.mkdir(parents=True)
+    clip_file = shorts / "01_test_clip.mp4"
+    _make_synthetic_video(clip_file, duration=2.0)
+
+    (work / "bundle.json").write_text(
+        json.dumps({"source_path": str(clip_file), "video_meta": {"title": "Demo Stream"}, "chunks": []}),
+        encoding="utf-8",
+    )
+    (shorts / "manifest.json").write_text(
+        json.dumps({
+            "source_path": str(clip_file),
+            "clips": [{
+                "title": "Test Clip",
+                "output_path": str(clip_file),
+                "start_time": 0.0,
+                "end_time": 2.0,
+                "score": 90,
+                "seo": {"title": "Test Clip Title", "tags": ["demo"]},
+            }],
+        }),
+        encoding="utf-8",
+    )
+
+    httpd, state = create_server([tmp_path], port=0)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    base = f"http://127.0.0.1:{state.port}"
+    try:
+        html = urllib.request.urlopen(f"{base}/").read().decode("utf-8")
+        assert "Klipo Studio" in html
+
+        runs_data = json.loads(urllib.request.urlopen(f"{base}/api/runs").read().decode("utf-8"))
+        assert runs_data["ok"] is True
+        assert len(runs_data["runs"]) == 1
+        assert runs_data["runs"][0]["title"] == "Demo Stream"
+        assert len(runs_data["runs"][0]["clips"]) == 1
+
+        settings_data = json.loads(urllib.request.urlopen(f"{base}/api/settings").read().decode("utf-8"))
+        assert settings_data["ok"] is True
+        assert "cookies" in settings_data and "youtube" in settings_data
+
+        req = urllib.request.Request(
+            f"{base}/api/video?path={urllib.request.quote(str(clip_file))}",
+            headers={"Range": "bytes=0-99"},
+        )
+        with urllib.request.urlopen(req) as resp:
+            assert resp.status == 206
+            assert resp.headers.get("Accept-Ranges") == "bytes"
+            assert resp.headers.get("Content-Range", "").startswith("bytes 0-99/")
+            assert len(resp.read()) == 100
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+

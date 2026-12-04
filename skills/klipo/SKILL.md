@@ -34,6 +34,7 @@ uvx --python 3.13 --from <path-or-git-url> klipo doctor --json
 ```
 
 Verify `ok: true` (especially `ffmpeg.ok`, `ffprobe.ok`, `yunet.ok`). If `ffmpeg` or `ffprobe` is missing, stop and ask the user to install FFmpeg onto `PATH`.
+If YouTube downloads fail with a bot-check gate, point the user to `klipo cookies set <path/to/cookies.txt>` or `klipo ui` -> Settings.
 
 ---
 
@@ -109,8 +110,9 @@ klipo compile --plan "<workdir>/compile.json" --out "<workdir>/compilation.mp4" 
 
 ---
 
-## Step 6: Deliver Results
+## Step 6: Deliver Results (and Optional Review UI)
 
 Verify rendered files exist using `<workdir>/shorts/manifest.json` (or `compile` JSON output), then present the user with:
 - Exact output `.mp4` paths
 - Each clip's final duration, score/reason, title, hook text, description, and tags/hashtags
+- Offer to launch `klipo ui "<workdir>"` so they can preview the rendered clips in their browser and upload directly to YouTube.

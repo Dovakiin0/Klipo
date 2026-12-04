@@ -1,4 +1,5 @@
 {
   "name": "klipo",
+  "version": "0.1.0",
   "description": "Local-first video clipping CLI & skill for turning long videos and VODs into edited vertical shorts and 16:9 compilations using your AI agent (no API keys required)."
 }

@@ -29,6 +29,8 @@ from .engine import (
     render as render_mod,
     signals,
     transcriber,
+    youtube_upload,
+    yt_access,
 )
 from .engine.bundled import asset_dir
 
@@ -187,6 +189,8 @@ def _cmd_doctor(_args: argparse.Namespace) -> Dict[str, Any]:
 
     hw_enc = accel.probe_video() if ffmpeg_path else None
     w_device, w_reason = accel.whisper_device(transcriber._register_cuda_dlls)
+    cookies_info = yt_access.status_summary()
+    yt_info = youtube_upload.status()
 
     all_ok = bool(
         ffmpeg_path
@@ -228,6 +232,13 @@ def _cmd_doctor(_args: argparse.Namespace) -> Dict[str, Any]:
             "whisper_device": w_device,
             "whisper_reason": w_reason,
         },
+        "cookies": cookies_info,
+        "youtube": {
+            "client": yt_info.get("client"),
+            "connected": yt_info.get("connected"),
+            "channel_title": yt_info.get("channel_title", ""),
+        },
+        "config_dir": str(config.config_dir()),
         "hints": hints,
     }
 
@@ -244,6 +255,21 @@ def _print_doctor(data: Dict[str, Any]) -> None:
     acc = data["acceleration"]
     print(f"  video encoder:  {acc['video_label']} ({acc['video_encoder']})")
     print(f"  whisper device: {acc['whisper_device']} ({acc['whisper_reason']})")
+    ck = data.get("cookies") or {}
+    ck_check = ck.get("check") or {}
+    ck_desc = (
+        f"{ck_check.get('cookies', 0)} cookies ({ck.get('active_file')})"
+        if ck_check.get("ok")
+        else f"mode={ck.get('mode', 'auto')} (no active cookies.txt)"
+    )
+    print(f"  yt cookies:     {ck_desc}")
+    yt = data.get("youtube") or {}
+    yt_desc = (
+        f"connected ({yt.get('channel_title') or 'channel'})"
+        if yt.get("connected")
+        else ("client ready" if yt.get("client") else "not configured")
+    )
+    print(f"  youtube oauth:  {yt_desc}")
     for h in data.get("hints") or []:
         print(f"  hint:           {h}")
 
@@ -653,6 +679,38 @@ def _cmd_compile(args: argparse.Namespace) -> Dict[str, Any]:
     return {"ok": True, **result}
 
 
+def _cmd_cookies(args: argparse.Namespace) -> Dict[str, Any]:
+    action = getattr(args, "cookies_cmd", None) or "status"
+    if action == "set":
+        src = Path(args.path).expanduser().resolve()
+        if not src.is_file():
+            raise FileNotFoundError(f"Cookies file not found: {args.path}")
+        res = yt_access.save_cookie_file(src.read_bytes())
+        if not res.get("ok"):
+            raise ValueError(res.get("reason") or "Invalid cookies.txt file.")
+        return {"ok": True, "cookies": yt_access.status_summary()}
+    if action == "clear":
+        return {"ok": True, "cookies": yt_access.clear_cookie_file()}
+    if action == "mode":
+        summary = yt_access.set_cookie_settings(mode=args.mode, browser=args.browser)
+        return {"ok": True, "cookies": summary}
+    return {"ok": True, "cookies": yt_access.status_summary()}
+
+
+def _print_cookies(data: Dict[str, Any]) -> None:
+    ck = data.get("cookies") or {}
+    print(f"Mode: {ck.get('mode', 'auto')}")
+    print(f"Config dir: {config.config_dir()}")
+    if ck.get("active_file"):
+        chk = ck.get("check") or {}
+        print(f"Active file: {ck['active_file']}")
+        print(f"Valid: {chk.get('ok')} (cookies={chk.get('cookies', 0)}, signed_in={chk.get('signed_in', False)})")
+        if chk.get("reason"):
+            print(f"Note: {chk['reason']}")
+    else:
+        print("Active file: none")
+
+
 # ------------------------------------------------------------------ parser
 
 def build_parser() -> argparse.ArgumentParser:
@@ -746,6 +804,28 @@ def build_parser() -> argparse.ArgumentParser:
     p_cmp.add_argument("--processor", default="auto", choices=["auto", "gpu", "cpu"], help="Encoder processor.")
     p_cmp.add_argument("--json", action="store_true", help="Emit pure JSON on stdout.")
 
+    # cookies
+    p_ck = sub.add_parser("cookies", help="Manage yt-dlp cookies.txt and YouTube cookie mode.")
+    ck_sub = p_ck.add_subparsers(dest="cookies_cmd")
+    p_ck_st = ck_sub.add_parser("status", help="Show current cookies.txt and cookie mode status.")
+    p_ck_st.add_argument("--json", action="store_true", help="Emit pure JSON on stdout.")
+    p_ck_set = ck_sub.add_parser("set", help="Copy and validate a Netscape cookies.txt file into Klipo's config dir.")
+    p_ck_set.add_argument("path", help="Path to exported cookies.txt file.")
+    p_ck_set.add_argument("--json", action="store_true", help="Emit pure JSON on stdout.")
+    p_ck_clr = ck_sub.add_parser("clear", help="Remove saved cookies.txt from Klipo's config dir.")
+    p_ck_clr.add_argument("--json", action="store_true", help="Emit pure JSON on stdout.")
+    p_ck_mode = ck_sub.add_parser("mode", help="Set cookie mode (auto|file|browser|off) and optional browser.")
+    p_ck_mode.add_argument("mode", choices=list(yt_access.MODES))
+    p_ck_mode.add_argument("--browser", default=None, help="Browser name or browser:profile.")
+    p_ck_mode.add_argument("--json", action="store_true", help="Emit pure JSON on stdout.")
+    p_ck.add_argument("--json", action="store_true", help="Emit pure JSON on stdout.")
+
+    # ui
+    p_ui = sub.add_parser("ui", help="Open local Klipo Studio UI to preview rendered clips, upload to YouTube, and configure OAuth/cookies.")
+    p_ui.add_argument("dir", nargs="?", default=".", help="Workspace/output folder to watch (default: current directory).")
+    p_ui.add_argument("--port", type=int, default=8765, help="Local HTTP port (default: 8765).")
+    p_ui.add_argument("--no-browser", action="store_true", help="Do not automatically open the browser.")
+
     return parser
 
 
@@ -766,6 +846,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         return _run_json_aware(as_json, lambda: _cmd_render(args))
     if args.command == "compile":
         return _run_json_aware(as_json, lambda: _cmd_compile(args))
+    if args.command == "cookies":
+        return _run_json_aware(as_json, lambda: _cmd_cookies(args), _print_cookies)
+    if args.command == "ui":
+        from .ui.server import serve
+        serve(watch_dir=args.dir, port=args.port, open_browser=not args.no_browser)
+        return 0
 
     parser.print_help()
     return 2

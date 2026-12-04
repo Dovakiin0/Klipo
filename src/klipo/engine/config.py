@@ -1,10 +1,14 @@
-"""Runtime configuration for Klipo (env vars + CLI overrides, no UI config files)."""
+"""Runtime & persistent configuration for Klipo (env vars + settings.json + CLI overrides)."""
 from __future__ import annotations
 
 import json
 import os
+import threading
 from pathlib import Path
-from typing import Optional
+from typing import Dict, Optional
+
+_settings_lock = threading.RLock()
+_runtime_overrides: Dict[str, str] = {}
 
 LOCAL_OUTPUT_DIR = os.getenv("KLIPO_OUTPUT_DIR", "output").strip() or "output"
 LOCAL_OUTPUT_RESOLUTION = os.getenv("KLIPO_OUTPUT_RESOLUTION", "").strip().lower()
@@ -19,16 +23,9 @@ LOCAL_WHISPER_VAD_FILTER = (
 _vad_params_env = os.getenv("KLIPO_WHISPER_VAD_PARAMETERS", "").strip()
 LOCAL_WHISPER_VAD_PARAMETERS = json.loads(_vad_params_env) if _vad_params_env else None
 
-YOUTUBE_COOKIES_MODE = os.getenv("KLIPO_COOKIES_MODE", "auto").strip().lower() or "auto"
-YOUTUBE_COOKIES_BROWSER = os.getenv("KLIPO_COOKIES_BROWSER", "").strip()
-YOUTUBE_COOKIES_FILE = (
-    os.getenv("KLIPO_COOKIES_FILE", "").strip()
-    or os.getenv("YTDLP_COOKIES", "").strip()
-)
-
 
 def config_dir() -> Path:
-    """User config/cache directory for Klipo (cookies, temporary working files)."""
+    """User config/cache directory for Klipo (settings, cookies, YouTube OAuth)."""
     custom = os.getenv("KLIPO_CONFIG_DIR", "").strip()
     if custom:
         return Path(custom).expanduser()
@@ -38,6 +35,60 @@ def config_dir() -> Path:
     xdg = os.getenv("XDG_CONFIG_HOME", "").strip()
     base = Path(xdg) if xdg else (Path.home() / ".config")
     return base / "klipo"
+
+
+def settings_path() -> Path:
+    return config_dir() / "settings.json"
+
+
+def load_settings() -> Dict[str, str]:
+    """Read persistent user settings from `config_dir() / 'settings.json'`."""
+    path = settings_path()
+    with _settings_lock:
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            return {}
+    if not isinstance(raw, dict):
+        return {}
+    return {str(k): str(v) for k, v in raw.items() if v is not None}
+
+
+def save_settings(values: Dict[str, str]) -> Path:
+    """Merge `values` into `settings.json` atomically (empty string clears a key)."""
+    path = settings_path()
+    with _settings_lock:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        current = load_settings()
+        for k, v in values.items():
+            key = str(k)
+            val = "" if v is None else str(v)
+            if val == "":
+                current.pop(key, None)
+            else:
+                current[key] = val
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(current, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        try:
+            os.chmod(tmp, 0o600)
+        except OSError:
+            pass
+        os.replace(tmp, path)
+    return path
+
+
+def get_setting(key: str, default: str = "", *env_aliases: str) -> str:
+    """Precedence: runtime CLI override -> env vars -> settings.json -> default."""
+    if key in _runtime_overrides and _runtime_overrides[key] != "":
+        return _runtime_overrides[key]
+    for env_name in (key, *env_aliases):
+        val = os.getenv(env_name, "").strip()
+        if val:
+            return val
+    saved = load_settings().get(key, "").strip()
+    if saved:
+        return saved
+    return default
 
 
 def output_root() -> Path:
@@ -62,7 +113,6 @@ def set_runtime_overrides(
     """Apply CLI flags for the current process without mutating user files."""
     global LOCAL_WHISPER_MODEL, LOCAL_WHISPER_DEVICE, PROCESSOR
     global LOCAL_OUTPUT_DIR, LOCAL_OUTPUT_RESOLUTION
-    global YOUTUBE_COOKIES_FILE, YOUTUBE_COOKIES_BROWSER, YOUTUBE_COOKIES_MODE
 
     if whisper_model:
         LOCAL_WHISPER_MODEL = whisper_model.strip()
@@ -75,10 +125,10 @@ def set_runtime_overrides(
     if output_resolution is not None:
         LOCAL_OUTPUT_RESOLUTION = output_resolution.strip().lower()
     if cookies_file:
-        YOUTUBE_COOKIES_FILE = cookies_file.strip()
-        YOUTUBE_COOKIES_MODE = "file"
+        _runtime_overrides["YOUTUBE_COOKIES_FILE"] = cookies_file.strip()
+        _runtime_overrides["YOUTUBE_COOKIES_MODE"] = "file"
     if cookies_browser:
-        YOUTUBE_COOKIES_BROWSER = cookies_browser.strip()
-        YOUTUBE_COOKIES_MODE = "browser"
+        _runtime_overrides["YOUTUBE_COOKIES_BROWSER"] = cookies_browser.strip()
+        _runtime_overrides["YOUTUBE_COOKIES_MODE"] = "browser"
     if cookies_mode:
-        YOUTUBE_COOKIES_MODE = cookies_mode.strip().lower()
+        _runtime_overrides["YOUTUBE_COOKIES_MODE"] = cookies_mode.strip().lower()

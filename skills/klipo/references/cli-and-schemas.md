@@ -10,6 +10,8 @@
 | `klipo frames <source_or_bundle> --plan <plan.json> [--only 1,2] [--count 4] [--size 768] [--json]` | Extract resized JPEG keyframes per clip for optional visual inspection |
 | `klipo render <source_or_bundle> --plan <plan.json> [--out <dir>] [--layout auto\|stacked\|face\|center] [--aspect 9:16\|1:1\|4:5] [--captions bold\|punch\|clean\|comic\|off] [--hook-open] [--only 1-5] [--json]` | Render cropped, captioned, auto-edited vertical clips + `manifest.json` |
 | `klipo compile --plan <compile.json> --out <out.mp4> [--quality best\|1080\|720] [--no-badges] [--logo <path>] [--json]` | Render uncropped 16:9 compilation with fade transitions, -14 LUFS loudness, and lower-third chapter badges |
+| `klipo cookies [status\|set <file>\|clear\|mode <auto\|file\|browser\|off>] [--json]` | Store, validate, or clear `cookies.txt` for `yt-dlp` YouTube downloads |
+| `klipo ui [dir] [--port 8765] [--no-browser]` | Open local Klipo Studio UI to watch/preview rendered clips, upload to YouTube via OAuth, and manage `cookies.txt` |
 
 **Important:** Always pass `--json` when calling from an agent so progress logs go to `stderr` and `stdout` contains only clean JSON.
 
