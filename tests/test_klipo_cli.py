@@ -1,0 +1,176 @@
+"""Unit and end-to-end CLI smoke tests for Klipo."""
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from klipo.engine import boundaries, captions, chunking, faces, layout_spec
+from klipo.engine.bundled import asset_dir
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def _run_klipo(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "klipo.cli", *args],
+        cwd=str(cwd or ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def _make_synthetic_video(path: Path, duration: float = 6.0) -> None:
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-v", "error",
+            "-f", "lavfi", "-i", f"testsrc2=size=1280x720:rate=24:duration={duration}",
+            "-f", "lavfi", "-i", f"sine=frequency=440:duration={duration}",
+            "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-shortest",
+            str(path),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_bundled_assets_exist() -> None:
+    assert faces.model_path() is not None
+    assert faces.model_path().is_file()
+    fonts = asset_dir("fonts")
+    emoji = asset_dir("emoji")
+    playbook = asset_dir("playbook")
+    assert fonts is not None and any(fonts.glob("*.ttf"))
+    assert emoji is not None and any(emoji.glob("*.png"))
+    assert playbook is not None and (playbook / "short-form-algorithms.md").is_file()
+
+
+def test_plugin_manifests_and_skill_frontmatter() -> None:
+    for rel in ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
+        data = json.loads((ROOT / rel).read_text(encoding="utf-8"))
+        assert data["name"] == "klipo"
+
+    skill_text = (ROOT / "skills" / "klipo" / "SKILL.md").read_text(encoding="utf-8")
+    assert skill_text.startswith("---")
+    assert "name: klipo" in skill_text
+    assert "description:" in skill_text
+
+
+def test_chunking_boundaries_captions_and_layout_spec() -> None:
+    transcript = {
+        "duration": 1500.0,
+        "segments": [
+            {"start": 10.0, "end": 14.0, "text": "Wait, what just happened right there?"},
+            {"start": 14.2, "end": 19.0, "text": "Nobody expected that ending at all."},
+            {"start": 1220.0, "end": 1225.0, "text": "Here is the second half moment."},
+        ],
+    }
+    chunks = chunking.chunk_transcript(transcript, chunk_seconds=1200.0, overlap_seconds=60.0)
+    assert len(chunks) == 2
+    txt = chunking.build_transcript_text(chunks[0])
+    assert "[10.0s] Wait, what just happened right there?" in txt
+
+    proposals = chunking.normalize_clips(
+        [{"start": 10.2, "end": 18.8, "title": "Surprise ending", "score": 85}],
+        duration=1500.0,
+    )
+    assert len(proposals) == 1
+    snapped = boundaries.refine(proposals, transcript, clip_seconds=[5.0, 90.0])
+    assert len(snapped) == 1
+    assert snapped[0]["start_time"] <= 10.2
+
+    spec = layout_spec.parse_layout_prompt("make 3 clips, square, with clean captions", use_llm=False)
+    assert spec.aspect_ratio == "1:1"
+    assert spec.captions == "clean"
+    assert spec.num_clips == 3
+
+    ass = captions.build_ass(
+        [{"start": 0.0, "end": 0.5, "word": "Hello"}, {"start": 0.5, "end": 1.0, "word": "world"}],
+        "bold",
+        1080,
+        1920,
+        0.5,
+    )
+    assert "[Events]" in ass and "Dialogue:" in ass
+
+
+def test_cli_doctor_json_pure_stdout() -> None:
+    res = _run_klipo("doctor", "--json")
+    assert res.returncode == 0, res.stderr
+    data = json.loads(res.stdout)
+    assert data["ok"] is True
+    assert data["ffmpeg"]["ok"] is True
+    assert data["ffprobe"]["ok"] is True
+    assert data["yunet"]["ok"] is True
+
+
+def test_cli_frames_render_and_compile_smoke(tmp_path: Path) -> None:
+    src = tmp_path / "sample.mp4"
+    _make_synthetic_video(src, duration=6.0)
+
+    plan_path = tmp_path / "plan.json"
+    plan_path.write_text(
+        json.dumps({
+            "kind": "other",
+            "clips": [
+                {"start": 0.5, "end": 4.5, "title": "Synthetic Test Moment", "score": 82}
+            ],
+        }),
+        encoding="utf-8",
+    )
+
+    # 1. Frames extraction
+    frames_dir = tmp_path / "frames"
+    f_res = _run_klipo("frames", str(src), "--plan", str(plan_path), "--out", str(frames_dir), "--count", "2", "--json")
+    assert f_res.returncode == 0, f_res.stderr
+    f_data = json.loads(f_res.stdout)
+    assert f_data["ok"] is True
+    assert len(f_data["clips"][0]["frames"]) == 2
+    for fr in f_data["clips"][0]["frames"]:
+        assert Path(fr["path"]).is_file()
+
+    # 2. Render 9:16 short (center crop, no autoedit to avoid whisper download in smoke test)
+    shorts_dir = tmp_path / "shorts"
+    r_res = _run_klipo(
+        "render", str(src),
+        "--plan", str(plan_path),
+        "--out", str(shorts_dir),
+        "--layout", "center",
+        "--aspect", "9:16",
+        "--quality", "720p",
+        "--no-autoedit",
+        "--json",
+    )
+    assert r_res.returncode == 0, r_res.stderr
+    r_data = json.loads(r_res.stdout)
+    assert r_data["ok"] is True
+    assert r_data["rendered"] == 1
+    out_mp4 = Path(r_data["clips"][0]["output_path"])
+    assert out_mp4.is_file() and out_mp4.stat().st_size > 1000
+    assert (shorts_dir / "manifest.json").is_file()
+
+    # 3. Compile 16:9 compilation
+    comp_plan = tmp_path / "compile.json"
+    comp_plan.write_text(
+        json.dumps({
+            "source_path": str(src),
+            "segments": [
+                {"start": 0.2, "end": 2.5, "title": "Part One"},
+                {"start": 2.8, "end": 5.2, "title": "Part Two"},
+            ],
+        }),
+        encoding="utf-8",
+    )
+    comp_out = tmp_path / "compilation.mp4"
+    c_res = _run_klipo("compile", "--plan", str(comp_plan), "--out", str(comp_out), "--quality", "720", "--json")
+    assert c_res.returncode == 0, c_res.stderr
+    c_data = json.loads(c_res.stdout)
+    assert c_data["ok"] is True
+    assert comp_out.is_file() and comp_out.stat().st_size > 1000
+    assert len(c_data["chapters"]) == 2

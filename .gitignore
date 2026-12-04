@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Media & working files
+klipo_work/
+output/
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.wav
+*.mp3
+*.srt
+*.ass
+*.jpg
+*.jpeg
+*.png
+!src/klipo/assets/**
+cookies.txt
+.env
