@@ -1,14 +1,23 @@
 """Unit and end-to-end CLI smoke tests for Klipo."""
 from __future__ import annotations
 
+import errno
 import json
+import os
+import re
+import socket
+import struct
 import subprocess
 import sys
 import threading
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 import pytest
+
+import klipo
 
 from klipo.engine import (
     boundaries,
@@ -21,7 +30,7 @@ from klipo.engine import (
     yt_access,
 )
 from klipo.engine.bundled import asset_dir
-from klipo.ui.server import create_server
+from klipo.ui.server import _is_client_disconnect, create_server
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -64,15 +73,41 @@ def test_bundled_assets_exist() -> None:
 
 
 def test_plugin_manifests_and_skill_frontmatter() -> None:
+    assert re.fullmatch(r"\d+\.\d+\.\d+", klipo.__version__)
+
+    root_manifest = json.loads((ROOT / "plugin.json").read_text(encoding="utf-8"))
+    assert root_manifest.get("logo") == "klipo.png"
+    assert (ROOT / "klipo.png").is_file()
+    assert (ROOT / "src" / "klipo" / "assets" / "klipo.png").is_file()
+
     for rel in ("plugin.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"):
-        data = json.loads((ROOT / rel).read_text(encoding="utf-8"))
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        data = json.loads(text)
         assert data["name"] == "klipo"
-        assert data.get("version")
+        assert data.get("version") == klipo.__version__
+        assert "api key" not in text.lower()
+
+    bump = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "bump_version.py"), "--dry-run", "patch"],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert f"{klipo.__version__} ->" in bump.stdout
 
     skill_text = (ROOT / "skills" / "klipo" / "SKILL.md").read_text(encoding="utf-8")
     assert skill_text.startswith("---")
     assert "name: klipo" in skill_text
     assert "description:" in skill_text
+    assert "api key" not in skill_text.lower()
+
+    readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "api key" not in readme_text.lower()
+    assert "klipo.png" in readme_text
+
+    pyproject_text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert "api key" not in pyproject_text.lower()
 
 
 def test_chunking_boundaries_captions_and_layout_spec() -> None:
@@ -281,7 +316,13 @@ def test_klipo_ui_server_runs_and_range_streaming(tmp_path: Path, monkeypatch: p
     base = f"http://127.0.0.1:{state.port}"
     try:
         html = urllib.request.urlopen(f"{base}/").read().decode("utf-8")
-        assert "Klipo Studio" in html
+        assert "Klipo" in html and "/logo.png" in html
+        assert "Upload All to YouTube" in html and "/api/youtube/upload-batch" in html
+
+        with urllib.request.urlopen(f"{base}/logo.png") as logo_resp:
+            assert logo_resp.status == 200
+            assert logo_resp.headers.get("Content-Type") == "image/png"
+            assert logo_resp.read(8).startswith(b"\x89PNG\r\n\x1a\n")
 
         runs_data = json.loads(urllib.request.urlopen(f"{base}/api/runs").read().decode("utf-8"))
         assert runs_data["ok"] is True
@@ -291,6 +332,7 @@ def test_klipo_ui_server_runs_and_range_streaming(tmp_path: Path, monkeypatch: p
 
         settings_data = json.loads(urllib.request.urlopen(f"{base}/api/settings").read().decode("utf-8"))
         assert settings_data["ok"] is True
+        assert settings_data["version"] == klipo.__version__
         assert "cookies" in settings_data and "youtube" in settings_data
 
         req = urllib.request.Request(
@@ -302,7 +344,84 @@ def test_klipo_ui_server_runs_and_range_streaming(tmp_path: Path, monkeypatch: p
             assert resp.headers.get("Accept-Ranges") == "bytes"
             assert resp.headers.get("Content-Range", "").startswith("bytes 0-99/")
             assert len(resp.read()) == 100
+
+        # Batch upload validation & queue cancel checks
+        assert youtube_upload.cancel_queued() == 0
+
+        def _post(route: str, payload: dict) -> tuple[int, dict]:
+            r = urllib.request.Request(
+                f"{base}{route}",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(r) as resp:
+                    return resp.status, json.loads(resp.read().decode("utf-8"))
+            except urllib.error.HTTPError as err:
+                return err.code, json.loads(err.read().decode("utf-8"))
+
+        code, empty_resp = _post("/api/youtube/upload-batch", {"items": []})
+        assert code == 400 and empty_resp["ok"] is False
+
+        code, disconn_resp = _post(
+            "/api/youtube/upload-batch",
+            {"items": [{"path": str(clip_file), "title": "Test Clip"}]},
+        )
+        assert code == 400 and "connect" in disconn_resp["error"].lower()
+
+        code, cancel_resp = _post("/api/youtube/cancel-queue", {})
+        assert code == 200 and cancel_resp == {"ok": True, "cancelled": 0}
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_ui_server_ignores_client_disconnects(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert _is_client_disconnect(ConnectionAbortedError("aborted")) is True
+    assert _is_client_disconnect(ConnectionResetError("reset")) is True
+    assert _is_client_disconnect(BrokenPipeError("broken")) is True
+    assert _is_client_disconnect(TimeoutError("timed out")) is True
+    assert _is_client_disconnect(OSError(errno.ECONNABORTED, "aborted")) is True
+    assert _is_client_disconnect(ValueError("boom")) is False
+    assert _is_client_disconnect(OSError(errno.ENOENT, "missing")) is False
+
+    httpd, state = create_server([tmp_path], port=0)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    try:
+        try:
+            raise ConnectionAbortedError(10053, "An established connection was aborted")
+        except ConnectionAbortedError:
+            httpd.handle_error(None, ("127.0.0.1", 12345))
+        assert capsys.readouterr().err == ""
+
+        sock = socket.create_connection(("127.0.0.1", state.port), timeout=5)
+        try:
+            sock.sendall(b"GET /api/health HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
+            buf = b""
+            while b'{"ok": true}' not in buf:
+                chunk = sock.recv(4096)
+                if not chunk:
+                    break
+                buf += chunk
+            assert b"200 OK" in buf
+            linger_fmt = "HH" if os.name == "nt" else "ii"
+            try:
+                sock.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack(linger_fmt, 1, 0))
+            except OSError:
+                pass
+        finally:
+            sock.close()
+
+        time.sleep(0.1)
+        health = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{state.port}/api/health").read().decode("utf-8"))
+        assert health == {"ok": True}
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+    captured = capsys.readouterr()
+    assert "Traceback" not in captured.err
+    assert "ConnectionAbortedError" not in captured.err
 

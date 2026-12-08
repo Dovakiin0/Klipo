@@ -1,4 +1,4 @@
-"""Transcript chunking, audio/chat annotation, boundary snapping, and scoring (no LLM calls)."""
+"""Transcript chunking, audio/chat annotation, boundary snapping, and scoring."""
 from __future__ import annotations
 
 from typing import Dict, List, Optional, Tuple

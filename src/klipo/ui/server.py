@@ -1,6 +1,7 @@
 """Lightweight local HTTP server for Klipo clip review, YouTube OAuth upload, and cookies setup."""
 from __future__ import annotations
 
+import errno
 import json
 import mimetypes
 import os
@@ -15,11 +16,35 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, unquote, urlparse
 
+from .. import __version__
 from ..engine import config, youtube_upload, yt_access
 
 _STATIC_DIR = Path(__file__).resolve().parent / "static"
 _SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "dist", "build"}
 _manifest_lock = threading.Lock()
+
+_CLIENT_DISCONNECT_ERRORS = (
+    BrokenPipeError,
+    ConnectionResetError,
+    ConnectionAbortedError,
+    TimeoutError,
+)
+_CLIENT_DISCONNECT_WINERRORS = {10053, 10054, 10038}
+_CLIENT_DISCONNECT_ERRNOS = {errno.EPIPE, errno.ECONNRESET, errno.ECONNABORTED}
+
+
+def _is_client_disconnect(exc: Optional[BaseException]) -> bool:
+    """Return True when an exception indicates the client closed or aborted the socket."""
+    if exc is None:
+        return False
+    if isinstance(exc, _CLIENT_DISCONNECT_ERRORS):
+        return True
+    if isinstance(exc, OSError):
+        if getattr(exc, "winerror", None) in _CLIENT_DISCONNECT_WINERRORS:
+            return True
+        if getattr(exc, "errno", None) in _CLIENT_DISCONNECT_ERRNOS:
+            return True
+    return False
 
 
 def _read_json(path: Path) -> Optional[Any]:
@@ -334,23 +359,63 @@ def _callback_html(ok: bool, message: str) -> bytes:
 
 
 def make_handler(state: KlipoUIState):
+    def _prepare_upload_item(item: Dict[str, Any]) -> Tuple[Path, Optional[Path], Dict[str, Any]]:
+        raw_path = str(item.get("path") or "").strip()
+        if not raw_path:
+            raise ValueError("Missing clip path.")
+        clip_path = Path(raw_path).expanduser().resolve()
+        if not state.is_allowed_path(clip_path) or not clip_path.is_file():
+            raise FileNotFoundError("Clip file not found inside watched folders.")
+
+        raw_manifest = item.get("manifest_path")
+        manifest_path = Path(str(raw_manifest)).expanduser().resolve() if raw_manifest else None
+        if manifest_path and not state.is_allowed_path(manifest_path):
+            manifest_path = None
+
+        meta = youtube_upload.build_metadata(
+            title=str(item.get("title") or ""),
+            description=str(item.get("description") or ""),
+            tags=item.get("tags") or [],
+            privacy=str(item.get("privacy") or "private"),
+            publish_at=item.get("publish_at") or None,
+            made_for_kids=bool(item.get("made_for_kids", False)),
+            category=str(item.get("category") or "22"),
+        )
+        return clip_path, manifest_path, meta
+
     class KlipoHandler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
+        timeout = 30
 
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             return  # keep console clean
 
+        def handle_one_request(self) -> None:
+            try:
+                super().handle_one_request()
+            except OSError as exc:
+                if _is_client_disconnect(exc):
+                    self.close_connection = True
+                    return
+                raise
+
         def _send_bytes(self, status: int, content_type: str, data: bytes,
                         extra_headers: Optional[Dict[str, str]] = None) -> None:
-            self.send_response(status)
-            self.send_header("Content-Type", content_type)
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-store")
-            if extra_headers:
-                for k, v in extra_headers.items():
-                    self.send_header(k, v)
-            self.end_headers()
-            self.wfile.write(data)
+            try:
+                self.send_response(status)
+                self.send_header("Content-Type", content_type)
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "no-store")
+                if extra_headers:
+                    for k, v in extra_headers.items():
+                        self.send_header(k, v)
+                self.end_headers()
+                self.wfile.write(data)
+            except OSError as exc:
+                if _is_client_disconnect(exc):
+                    self.close_connection = True
+                    return
+                raise
 
         def _send_json(self, status: int, payload: Any) -> None:
             raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -378,6 +443,23 @@ def make_handler(state: KlipoUIState):
                     self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "UI assets missing."})
                     return
                 self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", html_file.read_bytes())
+                return
+
+            if path in ("/logo.png", "/favicon.ico"):
+                candidates = [
+                    Path(__file__).resolve().parent.parent / "assets" / "klipo.png",
+                    Path(__file__).resolve().parent.parent.parent.parent / "klipo.png",
+                ]
+                logo_file = next((p for p in candidates if p.is_file()), None)
+                if not logo_file:
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Logo missing."})
+                    return
+                self._send_bytes(
+                    HTTPStatus.OK,
+                    "image/png",
+                    logo_file.read_bytes(),
+                    extra_headers={"Cache-Control": "public, max-age=3600"},
+                )
                 return
 
             if path == "/api/health":
@@ -410,6 +492,7 @@ def make_handler(state: KlipoUIState):
             if path == "/api/settings":
                 self._send_json(HTTPStatus.OK, {
                     "ok": True,
+                    "version": __version__,
                     "config_dir": str(config.config_dir()),
                     "cookies": yt_access.status_summary(),
                     "youtube": youtube_upload.status(),
@@ -536,31 +619,13 @@ def make_handler(state: KlipoUIState):
 
             if path == "/api/youtube/upload":
                 try:
-                    raw_path = str(body.get("path") or "").strip()
-                    if not raw_path:
-                        raise ValueError("Missing clip path.")
-                    clip_path = Path(raw_path).expanduser().resolve()
-                    if not state.is_allowed_path(clip_path) or not clip_path.is_file():
-                        raise FileNotFoundError("Clip file not found inside watched folders.")
-
-                    raw_manifest = body.get("manifest_path")
-                    manifest_path = Path(str(raw_manifest)).expanduser().resolve() if raw_manifest else None
-
-                    meta = youtube_upload.build_metadata(
-                        title=str(body.get("title") or ""),
-                        description=str(body.get("description") or ""),
-                        tags=body.get("tags") or [],
-                        privacy=str(body.get("privacy") or "private"),
-                        publish_at=body.get("publish_at") or None,
-                        made_for_kids=bool(body.get("made_for_kids", False)),
-                        category=str(body.get("category") or "22"),
-                    )
+                    clip_path, manifest_path, meta = _prepare_upload_item(body)
                     key = str(clip_path)
                     uid = youtube_upload.start_upload(
                         key,
                         clip_path,
                         meta,
-                        on_done=lambda res: _record_youtube_upload(manifest_path, clip_path, res),
+                        on_done=lambda res, mp=manifest_path, cp=clip_path: _record_youtube_upload(mp, cp, res),
                     )
                     self._send_json(HTTPStatus.OK, {
                         "ok": True,
@@ -569,6 +634,72 @@ def make_handler(state: KlipoUIState):
                     })
                 except Exception as e:
                     self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": str(e)})
+                return
+
+            if path == "/api/youtube/upload-batch":
+                raw_items = body.get("items")
+                if not isinstance(raw_items, list) or not raw_items:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {
+                        "ok": False,
+                        "error": "Provide a non-empty list of clips to upload.",
+                    })
+                    return
+                if not youtube_upload.status().get("connected"):
+                    self._send_json(HTTPStatus.BAD_REQUEST, {
+                        "ok": False,
+                        "error": "YouTube isn't connected. Connect it in Settings.",
+                    })
+                    return
+
+                prepared: List[Tuple[Path, Optional[Path], Dict[str, Any]]] = []
+                errors: List[Dict[str, Any]] = []
+                for idx, item in enumerate(raw_items, 1):
+                    if not isinstance(item, dict):
+                        errors.append({"index": idx, "title": "", "path": "", "error": "Invalid clip payload."})
+                        continue
+                    try:
+                        prepared.append(_prepare_upload_item(item))
+                    except Exception as e:
+                        errors.append({
+                            "index": idx,
+                            "title": str(item.get("title") or f"Clip {idx}"),
+                            "path": str(item.get("path") or ""),
+                            "error": str(e),
+                        })
+
+                if errors:
+                    first = errors[0]
+                    self._send_json(HTTPStatus.BAD_REQUEST, {
+                        "ok": False,
+                        "error": f"{first['title']}: {first['error']}",
+                        "errors": errors,
+                    })
+                    return
+
+                started: List[Dict[str, Any]] = []
+                for clip_path, manifest_path, meta in prepared:
+                    key = str(clip_path)
+                    uid = youtube_upload.start_upload(
+                        key,
+                        clip_path,
+                        meta,
+                        on_done=lambda res, mp=manifest_path, cp=clip_path: _record_youtube_upload(mp, cp, res),
+                    )
+                    started.append({
+                        "key": key,
+                        "uid": uid,
+                        "upload": youtube_upload.upload_status(uid),
+                    })
+                self._send_json(HTTPStatus.OK, {
+                    "ok": True,
+                    "queued": len(started),
+                    "items": started,
+                })
+                return
+
+            if path == "/api/youtube/cancel-queue":
+                cancelled = youtube_upload.cancel_queued()
+                self._send_json(HTTPStatus.OK, {"ok": True, "cancelled": cancelled})
                 return
 
             self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Unknown route: {path}"})
@@ -610,16 +741,16 @@ def make_handler(state: KlipoUIState):
                     status = HTTPStatus.PARTIAL_CONTENT
 
             length = max(0, end - start + 1)
-            self.send_response(status)
-            self.send_header("Content-Type", ctype)
-            self.send_header("Accept-Ranges", "bytes")
-            self.send_header("Content-Length", str(length))
-            if status == HTTPStatus.PARTIAL_CONTENT:
-                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
-            self.end_headers()
-
             chunk_size = 256 * 1024
             try:
+                self.send_response(status)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Length", str(length))
+                if status == HTTPStatus.PARTIAL_CONTENT:
+                    self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                self.end_headers()
+
                 with open(file_path, "rb") as f:
                     f.seek(start)
                     remaining = length
@@ -629,10 +760,23 @@ def make_handler(state: KlipoUIState):
                             break
                         self.wfile.write(buf)
                         remaining -= len(buf)
-            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
-                pass
+            except OSError as exc:
+                if _is_client_disconnect(exc):
+                    self.close_connection = True
+                    return
+                raise
 
     return KlipoHandler
+
+
+class _KlipoHTTPServer(ThreadingHTTPServer):
+    """Threaded local HTTP server that silently ignores benign client disconnects."""
+
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        _, exc, _ = sys.exc_info()
+        if _is_client_disconnect(exc):
+            return
+        super().handle_error(request, client_address)
 
 
 def create_server(roots: List[Path], port: int = 8765) -> Tuple[ThreadingHTTPServer, KlipoUIState]:
@@ -642,7 +786,7 @@ def create_server(roots: List[Path], port: int = 8765) -> Tuple[ThreadingHTTPSer
     last_err: Optional[OSError] = None
     for candidate in ([port] + list(range(port + 1, port + 20))) if port else [0]:
         try:
-            httpd = ThreadingHTTPServer(("127.0.0.1", candidate), handler)
+            httpd = _KlipoHTTPServer(("127.0.0.1", candidate), handler)
             state.port = int(httpd.server_address[1])
             return httpd, state
         except OSError as e:

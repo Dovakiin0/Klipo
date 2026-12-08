@@ -472,7 +472,6 @@ wheels = [
 
 [[package]]
 name = "klipo"
-version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "av", version = "17.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
@@ -510,7 +509,7 @@ requires-dist = [
     { name = "requests", specifier = ">=2.31" },
     { name = "yt-dlp", specifier = ">=2024.1.1" },
 ]
-provides-extras = ["nvidia", "dev"]
+provides-extras = ["dev", "nvidia"]
 
 [[package]]
 name = "mpmath"

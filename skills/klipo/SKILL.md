@@ -4,12 +4,12 @@ description: >-
   Use this skill when the user wants to turn a long video, stream VOD, podcast,
   vlog, or YouTube URL into vertical short-form clips (YouTube Shorts, Reels,
   TikTok) or a 16:9 compilation using local transcription, boundary snapping,
-  face/webcam framing, and FFmpeg auto-editing without external LLM API keys.
+  face/webcam framing, and FFmpeg auto-editing with your existing AI agent.
 ---
 
 # Klipo — Agent-Driven Local Video Clipping
 
-Klipo splits video clipping cleanly so **local Python + FFmpeg + Whisper** handle all heavy media work while **you (the agent)** perform all intelligence: reading transcripts, ranking moments, writing titles/descriptions/tags, and driving the render.
+Klipo splits video clipping cleanly so **local Python + FFmpeg + Whisper** handle all heavy media work while **your existing agent** performs all intelligence: reading transcripts, ranking moments, writing titles/descriptions/tags, and driving the render.
 
 ## Hard Rules
 

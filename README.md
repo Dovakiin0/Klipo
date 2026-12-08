@@ -1,35 +1,61 @@
-# Klipo
+<p align="center">
+  <img src="./src/klipo/assets/klipo.png" alt="Klipo" width="160" />
+</p>
 
-**Local-first video clipping CLI + cross-agent `SKILL.md` — no LLM API keys required.**
+<h1 align="center">Klipo</h1>
 
-Klipo extracts the deterministic media, transcription, computer-vision framing, and FFmpeg editing engine from ClipMint into a clean CLI designed to be driven by your own AI coding agent (**Antigravity**, **Claude Code**, **OpenAI Codex**, or any `SKILL.md`-compatible harness).
+<p align="center">
+  <strong>Turn your existing AI coding agent into a local video clipping studio.</strong><br/>
+  Built for Antigravity, Claude Code, OpenAI Codex, and any <code>SKILL.md</code>-compatible agent.
+</p>
 
-- **Local media & ML:** `yt-dlp`, `faster-whisper` (CTranslate2 CPU/CUDA), OpenCV + YuNet face/webcam/active-speaker tracking, audio loudness envelope & YouTube live-chat spike analysis, sentence-boundary snapping, burned-in word-level ASS captions, pause jump-cuts, zoom punch-ins, reaction emoji overlays, cold-open hook replays, and 16:9 compilations.
-- **Zero API keys / zero external LLM calls:** Your agent reads only timestamped transcript chunks + signal summaries (never raw `.mp4` files), ranks clips, writes SEO metadata, and calls `klipo snap` / `klipo render` / `klipo compile`.
+---
+
+Klipo pairs your existing coding agent with a fast local Python + FFmpeg + Whisper media engine so you can go from raw VODs or YouTube links to edited vertical shorts, 16:9 compilations, and direct YouTube uploads right from your terminal.
+
+- **Your agent handles the editorial judgment:** It reads timestamped transcript chunks enriched with audio loudness peaks and YouTube live-chat reaction spikes (never raw video files), picks the strongest hooks, applies viral ranking rubrics, and crafts titles, descriptions, and tags.
+- **Klipo handles all local media & ML:**
+  - `yt-dlp` video + live-chat replay download (with persistent `cookies.txt` support)
+  - `faster-whisper` transcription (CPU or NVIDIA CUDA) with `.srt` caching
+  - Sentence-boundary snapping, audio/chat signal rescoring, and overlap deduplication
+  - OpenCV + YuNet face detection, webcam-over-gameplay stacking, and two-speaker mouth tracking
+  - Word-level burned-in ASS captions (11 bundled fonts, 4 presets), pause jump-cuts, emphasis punch-ins, reaction emoji overlays, cold-open hook replays, and 16:9 compilations
+  - Lightweight Studio UI (`klipo ui`) to preview finished clips and upload directly to YouTube
+
+---
+
+## How the Agent Workflow Works
+
+1. **You ask your agent:** _"Use klipo to make 5 vertical shorts from `F:\videos\stream.mp4`"_ (or paste a YouTube URL).
+2. **`klipo prepare`** downloads/loads the video, transcribes locally with Whisper, extracts audio & chat spikes, and writes `bundle.json` + chunked `.txt` transcripts.
+3. **Your agent analyzes & ranks** the chunks using `skills/klipo/references/ranking-rubric.md` and writes `plan.json`.
+4. **`klipo snap`** locks timestamps onto clean sentence boundaries, checks opening brightness/motion, and scores each candidate.
+5. **`klipo render` / `klipo compile`** cuts, reframes, captions, and edits the final `.mp4` files.
+6. **`klipo ui`** opens the local Screening Studio so you can watch every clip inline and publish to YouTube.
 
 ---
 
 ## Prerequisites
 
-1. **`uv`** (manages Python 3.13 and isolated tools automatically)
-2. **`ffmpeg` and `ffprobe`** installed and on `PATH`
-3. *(Optional)* NVIDIA GPU + `klipo[nvidia]` extra for CUDA-accelerated Whisper transcription
+1. **`uv`** (manages Python 3.13 and isolated CLI environments automatically)
+2. **`ffmpeg` and `ffprobe`** installed and available on `PATH`
+3. _(Optional)_ An NVIDIA GPU with `klipo[nvidia]` for CUDA-accelerated Whisper transcription (NVENC video encoding works automatically via your NVIDIA driver)
 
 ---
 
 ## Installation
 
-### Option A: Install `klipo` globally with `uv` (recommended)
+Install `klipo` globally from GitHub with `uv`:
 
 ```bash
-# CPU / macOS / standard install:
-uv tool install --python 3.13 "git+https://github.com/Dovakiin0/Klipo.git"
-
-# Windows / Linux with NVIDIA GPU (adds CUDA libraries for ~5x faster Whisper):
+# Windows / Linux with NVIDIA GPU (recommended if you have CUDA):
 uv tool install --python 3.13 "klipo[nvidia] @ git+https://github.com/Dovakiin0/Klipo.git"
+
+# Standard CPU / macOS install:
+uv tool install --python 3.13 "git+https://github.com/Dovakiin0/Klipo.git"
 ```
 
-Verify everything is ready:
+Verify your tools, bundled models, and GPU acceleration:
 
 ```bash
 klipo doctor
@@ -37,57 +63,66 @@ klipo doctor
 
 ---
 
-## Installing the Skill / Plugin in Your Agent
+## Add Klipo to Your Existing Agent
 
-### Drop-in Skill (works across Antigravity, Codex, Claude Code, and `.agents/` agents)
+### Antigravity
 
-Clone Klipo and copy (or symlink) `skills/klipo` into your workspace or global skills folder:
+Install directly as a plugin:
 
-- **Workspace (Antigravity / Codex / cross-agent):** `.agents/skills/klipo/`
+```bash
+agy plugin install https://github.com/Dovakiin0/Klipo
+```
+
+_(Or from a local clone: `agy plugin install /path/to/Klipo`.)_
+
+### Drop-in Skill (Antigravity, Codex, Claude Code, `.agents/skills`)
+
+Clone this repository and copy or symlink `skills/klipo` into your agent's skills directory:
+
+- **Workspace (cross-agent):** `.agents/skills/klipo/`
 - **Antigravity global:** `~/.gemini/config/skills/klipo/`
 - **Claude Code:** `.claude/skills/klipo/` (or `~/.claude/skills/klipo/`)
 
-### Plugin Manifests
-
-This repo includes native manifests for all three ecosystems with zero JavaScript required:
-- **Antigravity:** `plugin.json` (`agy plugin install /path/to/Klipo`)
-- **Claude Code:** `.claude-plugin/plugin.json`
-- **OpenAI Codex:** `.codex-plugin/plugin.json`
-
-Once installed, just ask your agent:
-> *"Use klipo to make 5 vertical shorts from `F:\videos\stream.mp4` with bold captions."*
+Native plugin manifests are included at the repo root (`plugin.json`, `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`).
 
 ---
 
-## Manual CLI Workflow
+## Preview Clips, Upload to YouTube & Manage `cookies.txt`
+
+Launch the local Studio UI pointed at your workspace or output folder:
 
 ```bash
-# 1. Prepare transcript chunks + audio/chat signal bundle
-klipo prepare "F:\videos\stream.mp4" --out klipo_work --json
-
-# 2. (Agent writes klipo_work/plan.json from chunks/chunk_*.txt)
-
-# 3. Snap timestamps to sentence boundaries, check visual openings, score & dedupe
-klipo snap klipo_work/bundle.json klipo_work/plan.json --in-place --json
-
-# 4. Optional: extract small JPEG keyframes if visual context is ambiguous
-klipo frames klipo_work/bundle.json --plan klipo_work/plan.json --only 1,2 --json
-
-# 5. Render edited 9:16 shorts
-klipo render klipo_work/bundle.json --plan klipo_work/plan.json --out klipo_work/shorts --only 1-5 --json
-
-# Or render a 16:9 compilation
-klipo compile --plan klipo_work/compile.json --out klipo_work/compilation.mp4 --json
-
-# 6. Open the lightweight Studio UI to preview clips & upload to YouTube
 klipo ui klipo_work
+```
+
+Inside **Klipo Studio**:
+
+- **Watch rendered clips & 16:9 compilations** inline as your agent finishes them (auto-refreshes watched folders, with **Reveal in Folder**).
+- **Upload directly to YouTube** with title/description/tag counters, category, visibility (`Public` / `Unlisted` / `Private`), optional scheduling, and resumable chunked uploads.
+- **Settings drawer:**
+  - **YouTube OAuth:** Paste or drop your Google Cloud _Desktop app_ OAuth client JSON and click **Connect YouTube**.
+  - **`yt-dlp` Cookies (`cookies.txt`):** Drag-and-drop your `cookies.txt` file (or configure via CLI).
+
+Credentials and cookies are stored globally per user (`%APPDATA%\klipo\` on Windows, `~/.config/klipo/` on macOS/Linux). Set `KLIPO_CONFIG_DIR` if you want separate profiles.
+
+```bash
+# Manage cookies from the terminal as well:
+klipo cookies set path/to/cookies.txt
+klipo cookies status
+klipo cookies clear
 ```
 
 ---
 
-## Clip Review UI, YouTube Upload & `cookies.txt`
+## CLI Reference
 
-Klipo includes a focused local web UI (`klipo ui`) whose only job is:
-- **Live clip preview** (auto-watches your working directory for rendered shorts & 16:9 compilations)
-- **Direct YouTube upload** (resumable Data API v3 upload using your Google Desktop App OAuth client JSON)
-- **`yt-dlp` `cookies.txt` management** (drag-and-drop `cookies.txt` in Settings, or run `klipo cookies set path/to/cookies.txt`)
+| Command                                                        | Description                                                                                          |
+| :------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------- |
+| `klipo doctor [--json]`                                        | Check `ffmpeg`, `ffprobe`, `yt-dlp`, Whisper, OpenCV, YuNet, GPU encoder, cookies, and YouTube OAuth |
+| `klipo prepare <source> --out <dir> [--json]`                  | Download/load video, transcribe locally, analyze audio/chat spikes, export `bundle.json` + chunks    |
+| `klipo snap <bundle.json> <plan.json> [--in-place] [--json]`   | Snap clip spans to sentence boundaries, measure audio/visual signals, score & dedupe                 |
+| `klipo frames <source_or_bundle> --plan <plan.json> [--json]`  | Extract resized JPEG keyframes for optional visual verification                                      |
+| `klipo render <source_or_bundle> --plan <plan.json> [--json]`  | Cut, reframe (`9:16` / `1:1` / `4:5`), caption, and auto-edit clips + write `manifest.json`          |
+| `klipo compile --plan <compile.json> --out <out.mp4> [--json]` | Render an uncropped 16:9 compilation with fades, `-14 LUFS` loudness, and chapter badges             |
+| `klipo ui [dir] [--port 8765]`                                 | Launch the local Studio UI for clip review, YouTube upload, and `cookies.txt` settings               |
+| `klipo cookies [status\|set <file>\|clear\|mode <...>]`        | Configure and validate `yt-dlp` cookies                                                              |

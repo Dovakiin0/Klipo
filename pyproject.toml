@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "klipo"
-version = "0.1.0"
-description = "Local-first video clipping CLI and cross-agent skill for turning long videos and VODs into vertical shorts and 16:9 compilations without API keys."
+dynamic = ["version"]
+description = "Local video clipping CLI, studio UI, and agent skill for turning long videos and VODs into vertical shorts and 16:9 compilations with your existing AI agent."
 readme = "README.md"
 requires-python = ">=3.10,<3.14"
 license = { text = "MIT" }
@@ -32,6 +32,9 @@ dev = [
 
 [project.scripts]
 klipo = "klipo.cli:main"
+
+[tool.hatch.version]
+path = "src/klipo/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/klipo"]

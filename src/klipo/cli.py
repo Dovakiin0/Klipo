@@ -716,7 +716,7 @@ def _print_cookies(data: Dict[str, Any]) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="klipo",
-        description="Klipo — local-first video clipping CLI for AI agents (no API keys required).",
+        description="Klipo — local video clipping CLI & studio UI driven by your AI agent.",
     )
     parser.add_argument("--version", action="version", version=f"klipo {__version__}")
     sub = parser.add_subparsers(dest="command", required=True)

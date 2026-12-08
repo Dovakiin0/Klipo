@@ -10,7 +10,7 @@ How the pieces fit:
   Signing in.  The user clicks Connect, their real browser opens Google's own
   consent page, and Google redirects back to this app's local server with a
   one-time code. The app never sees a password. What it keeps is a refresh
-  token, in the per-user config folder beside the API keys, which can upload
+  token, in the per-user config folder, which can upload
   and read the channel's name and nothing else -- no deleting, no editing, no
   comments. The user can withdraw it at myaccount.google.com at any time.
 
@@ -798,6 +798,21 @@ def _stop_waiting(message: str) -> None:
             _uploads[uid].update(state="error", error=f"Not uploaded: {message}",
                                  finished=time.time())
         _queue.clear()
+
+
+def cancel_queued() -> int:
+    """Cancel all items waiting in the upload queue (does not abort an active upload)."""
+    with _lock:
+        count = len(_queue)
+        now = time.time()
+        for uid, _path, _meta, _done in _queue:
+            _uploads[uid].update(
+                state="error",
+                error="Cancelled before upload started.",
+                finished=now,
+            )
+        _queue.clear()
+        return count
 
 
 def _work() -> None:

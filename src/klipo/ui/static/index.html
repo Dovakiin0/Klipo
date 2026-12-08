@@ -3,65 +3,64 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Klipo Studio — Clips & YouTube Upload</title>
+  <title>Klipo Studio — Screening &amp; YouTube Publish</title>
+  <link rel="icon" type="image/png" href="/logo.png">
   <style>
     :root {
-      --bg: #0b0d10;
-      --surface: #12161c;
-      --surface-2: #181d25;
-      --surface-3: #1f2631;
-      --border: #252c38;
-      --border-strong: #343e4f;
-      --text: #f3f5f8;
-      --text-2: #9ba5b5;
-      --text-3: #6c7687;
-      --accent: #ff4d2e;
-      --accent-hover: #ff6347;
-      --accent-soft: rgba(255, 77, 46, 0.14);
-      --green: #22c55e;
+      --canvas: #0A0A0B;
+      --surface: #111114;
+      --surface-2: #17171B;
+      --surface-3: #1F1F25;
+      --cinema: #08080A;
+      --border: #26262D;
+      --border-strong: #34343E;
+      --ivory: #F5F0E6;
+      --stone: #A49E93;
+      --muted: #706C64;
+      --amber: #F2991A;
+      --amber-hover: #FFAA33;
+      --amber-soft: rgba(242, 153, 26, 0.14);
+      --amber-ink: #141008;
+      --green: #22C55E;
       --green-soft: rgba(34, 197, 94, 0.14);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.14);
-      --red: #ef4444;
+      --red: #EF4444;
       --red-soft: rgba(239, 68, 68, 0.14);
-      --radius: 10px;
       --font: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
       --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --radius: 10px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     * { box-sizing: border-box; }
-    ::selection { background: rgba(255, 77, 46, 0.32); color: #fff; }
+    ::selection { background: rgba(242, 153, 26, 0.32); color: var(--ivory); }
 
     html, body {
       margin: 0;
       padding: 0;
       height: 100%;
-      background: var(--bg);
-      color: var(--text);
+      background: var(--canvas);
+      color: var(--ivory);
       font-family: var(--font);
-      font-size: 14px;
+      font-size: 13.5px;
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
     }
 
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
     ::-webkit-scrollbar-thumb:hover { background: var(--border-strong); }
 
-    button, input, textarea, select {
-      font: inherit;
-      color: inherit;
-    }
+    button, input, textarea, select { font: inherit; color: inherit; }
 
     :focus-visible {
-      outline: 2px solid var(--accent);
+      outline: 2px solid var(--amber);
       outline-offset: 2px;
     }
 
     .app {
       display: grid;
-      grid-template-rows: 56px 1fr;
+      grid-template-rows: 54px 1fr;
       height: 100vh;
       overflow: hidden;
     }
@@ -72,7 +71,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding: 0 20px;
+      padding: 0 18px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
     }
@@ -81,30 +80,65 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      font-size: 16px;
-    }
-
-    .brand-mark {
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
-      background: var(--accent);
-      display: grid;
-      place-items: center;
-      color: #fff;
-      flex-shrink: 0;
-    }
-
-    .header-meta {
-      display: flex;
-      align-items: center;
-      gap: 10px;
       min-width: 0;
     }
 
-    .pill {
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .brand-name {
+      font-weight: 700;
+      font-size: 15.5px;
+      letter-spacing: -0.02em;
+      color: var(--ivory);
+    }
+
+    .header-divider {
+      width: 1px;
+      height: 18px;
+      background: var(--border);
+      margin: 0 2px;
+    }
+
+    .watch-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--stone);
+      font-size: 12px;
+      white-space: nowrap;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 3px var(--green-soft);
+      flex-shrink: 0;
+    }
+    .pulse-dot.amber { background: var(--amber); box-shadow: 0 0 0 3px var(--amber-soft); }
+    .pulse-dot.muted { background: var(--muted); box-shadow: none; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .yt-pill {
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -112,73 +146,91 @@
       border-radius: 999px;
       background: var(--surface-2);
       border: 1px solid var(--border);
-      color: var(--text-2);
-      font-size: 12.5px;
+      color: var(--stone);
+      font-size: 12px;
+      cursor: pointer;
       white-space: nowrap;
-      max-width: 320px;
+      max-width: 260px;
       overflow: hidden;
       text-overflow: ellipsis;
+      transition: border-color 160ms var(--ease), background 160ms var(--ease);
     }
+    .yt-pill:hover { border-color: var(--border-strong); background: var(--surface-3); color: var(--ivory); }
 
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--text-3);
-      flex-shrink: 0;
-    }
-    .dot.live { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
-    .dot.warn { background: var(--amber); }
-
+    /* Buttons & Inputs */
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 7px;
-      padding: 7px 13px;
+      padding: 7px 12px;
       border-radius: 8px;
       border: 1px solid var(--border-strong);
       background: var(--surface-2);
-      color: var(--text);
+      color: var(--ivory);
       font-weight: 500;
-      font-size: 13px;
+      font-size: 12.5px;
       cursor: pointer;
-      transition: background 120ms ease, border-color 120ms ease, opacity 120ms ease;
+      white-space: nowrap;
+      transition: background 150ms var(--ease), border-color 150ms var(--ease), transform 120ms var(--ease), opacity 150ms var(--ease);
     }
-    .btn:hover:not(:disabled) { background: var(--surface-3); border-color: #46536a; }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn:hover:not(:disabled) { background: var(--surface-3); border-color: #484856; }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
     .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
+      background: var(--amber);
+      border-color: var(--amber);
+      color: var(--amber-ink);
       font-weight: 600;
     }
     .btn-primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
+      background: var(--amber-hover);
+      border-color: var(--amber-hover);
     }
+
     .btn-ghost {
       background: transparent;
       border-color: transparent;
-      color: var(--text-2);
+      color: var(--stone);
       padding: 6px 9px;
     }
     .btn-ghost:hover:not(:disabled) {
       background: var(--surface-2);
-      color: var(--text);
+      color: var(--ivory);
       border-color: transparent;
     }
-    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
 
-    /* Workspace Grid */
-    .workspace {
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 7px; }
+    .btn-block { width: 100%; padding: 9px 14px; font-size: 13px; }
+
+    .input, textarea, select {
+      width: 100%;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      color: var(--ivory);
+      font-size: 13px;
+      transition: border-color 150ms var(--ease), background 150ms var(--ease);
+    }
+    .input::placeholder, textarea::placeholder { color: var(--muted); }
+    .input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--amber);
+      background: #0D0D10;
+    }
+    textarea { resize: vertical; }
+
+    /* 3-Zone Studio Grid */
+    .studio {
       display: grid;
-      grid-template-columns: 330px 1fr;
+      grid-template-columns: 296px 1fr 380px;
       min-height: 0;
       overflow: hidden;
     }
 
-    /* Left Rail */
+    /* Left Dailies Rail */
     .rail {
       background: var(--surface);
       border-right: 1px solid var(--border);
@@ -192,7 +244,7 @@
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 9px;
     }
 
     .rail-head {
@@ -205,35 +257,32 @@
     .rail-title {
       font-size: 12px;
       font-weight: 600;
-      color: var(--text-2);
-      letter-spacing: 0.02em;
+      color: var(--stone);
+      display: flex;
+      align-items: center;
+      gap: 7px;
     }
 
-    .root-form {
-      display: flex;
+    .count-pill {
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: var(--surface-3);
+      color: var(--ivory);
+      border: 1px solid var(--border);
+    }
+
+    .folder-box {
+      display: none;
       gap: 6px;
     }
-
-    .input, textarea, select {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 10px;
-      color: var(--text);
-      font-size: 13px;
-      transition: border-color 120ms ease;
-    }
-    .input:focus, textarea:focus, select:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-    .input-sm { padding: 5px 9px; font-size: 12.5px; }
+    .folder-box.open { display: flex; }
 
     .root-chips {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
+      gap: 5px;
     }
 
     .root-chip {
@@ -241,28 +290,24 @@
       align-items: center;
       gap: 5px;
       max-width: 100%;
-      padding: 3px 8px;
+      padding: 2px 7px;
       border-radius: 6px;
       background: var(--surface-2);
       border: 1px solid var(--border);
       font-family: var(--mono);
       font-size: 11px;
-      color: var(--text-2);
+      color: var(--stone);
     }
-    .root-chip span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+    .root-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .root-chip button {
       background: none;
       border: none;
-      color: var(--text-3);
+      color: var(--muted);
       cursor: pointer;
       padding: 0 2px;
       line-height: 1;
     }
-    .root-chip button:hover { color: var(--text); }
+    .root-chip button:hover { color: var(--ivory); }
 
     .runs-list {
       flex: 1;
@@ -276,10 +321,10 @@
     .run-group {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 4px;
     }
 
-    .run-header {
+    .run-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -287,16 +332,113 @@
       padding: 4px 6px;
     }
 
-    .run-name {
-      font-size: 12.5px;
+    .run-head-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .upload-all-btn {
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(242, 153, 26, 0.35);
+      background: var(--amber-soft);
+      color: #FBD38D;
+      font-size: 11px;
       font-weight: 600;
-      color: var(--text);
+      cursor: pointer;
+      transition: background 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .upload-all-btn:hover:not(:disabled) {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: var(--amber-ink);
+    }
+    .upload-all-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .queue-bar {
+      margin: 8px 10px 0;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .queue-bar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ivory);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .batch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .batch-row {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .batch-row:hover { border-color: var(--border-strong); }
+    .batch-row input { width: auto; accent-color: var(--amber); cursor: pointer; }
+    .batch-row-title {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ivory);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .batch-row-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0;
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    .run-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--stone);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    .badge {
+    .tag {
       display: inline-flex;
       align-items: center;
       gap: 4px;
@@ -306,35 +448,34 @@
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       background: var(--surface-2);
-      color: var(--text-2);
+      color: var(--stone);
       border: 1px solid var(--border);
       flex-shrink: 0;
     }
-    .badge.green { background: var(--green-soft); color: #86efac; border-color: rgba(34, 197, 94, 0.25); }
-    .badge.amber { background: var(--amber-soft); color: #fcd34d; border-color: rgba(245, 158, 11, 0.25); }
-    .badge.accent { background: var(--accent-soft); color: #fda494; border-color: rgba(255, 77, 46, 0.28); }
+    .tag.amber { background: var(--amber-soft); color: #FBD38D; border-color: rgba(242, 153, 26, 0.28); }
+    .tag.green { background: var(--green-soft); color: #86EFAC; border-color: rgba(34, 197, 94, 0.25); }
 
-    .clip-item {
+    .clip-row {
       display: grid;
       grid-template-columns: 26px 1fr auto;
       align-items: start;
-      gap: 10px;
+      gap: 9px;
       width: 100%;
       text-align: left;
-      padding: 9px 10px;
+      padding: 8px 9px;
       border-radius: 9px;
       background: transparent;
       border: 1px solid transparent;
       cursor: pointer;
-      transition: background 110ms ease, border-color 110ms ease;
+      transition: background 140ms var(--ease), border-color 140ms var(--ease);
     }
-    .clip-item:hover { background: var(--surface-2); }
-    .clip-item.active {
+    .clip-row:hover { background: var(--surface-2); }
+    .clip-row.active {
       background: var(--surface-3);
       border-color: var(--border-strong);
     }
 
-    .clip-num {
+    .clip-idx {
       width: 26px;
       height: 26px;
       border-radius: 7px;
@@ -342,149 +483,192 @@
       border: 1px solid var(--border);
       display: grid;
       place-items: center;
-      font-size: 11.5px;
+      font-family: var(--mono);
+      font-size: 11px;
       font-weight: 600;
-      color: var(--text-2);
       font-variant-numeric: tabular-nums;
+      color: var(--stone);
     }
-    .clip-item.active .clip-num {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
+    .clip-row.active .clip-idx {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: var(--amber-ink);
     }
 
-    .clip-meta { min-width: 0; }
-    .clip-title {
-      font-size: 13px;
+    .clip-body { min-width: 0; }
+    .clip-name {
+      font-size: 12.5px;
       font-weight: 500;
-      color: var(--text);
+      color: var(--ivory);
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .clip-sub {
+    .clip-meta {
       margin-top: 3px;
-      font-size: 11.5px;
-      color: var(--text-3);
+      font-size: 11px;
+      color: var(--muted);
       font-variant-numeric: tabular-nums;
       display: flex;
       align-items: center;
       gap: 8px;
     }
-
-    /* Main Stage */
-    .stage {
-      overflow-y: auto;
-      padding: 20px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      min-width: 0;
+    .mini-bar {
+      margin-top: 5px;
+      height: 3px;
+      border-radius: 99px;
+      background: var(--canvas);
+      overflow: hidden;
+    }
+    .mini-bar > div {
+      height: 100%;
+      background: var(--amber);
+      transition: width 200ms var(--ease);
     }
 
-    .empty-state {
+    .rail-foot {
+      padding: 8px 14px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Center Screening Stage */
+    .stage {
+      background: var(--cinema);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px 22px;
+      gap: 14px;
+    }
+
+    .cinema-box {
+      flex: 1;
+      min-height: 280px;
+      display: grid;
+      place-items: center;
+      background: #040405;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      padding: 10px;
+    }
+
+    .cinema-box video {
+      max-width: 100%;
+      max-height: calc(100vh - 235px);
+      border-radius: 6px;
+      display: block;
+      outline: none;
+      background: #000;
+    }
+
+    .screening-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .screening-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .screening-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ivory);
+      margin: 0;
+    }
+
+    .metrics {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mono-stat {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--stone);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .reason-line {
+      font-size: 12.5px;
+      color: var(--stone);
+      margin: 0;
+      line-height: 1.5;
+    }
+
+    .empty-stage {
       margin: auto;
-      max-width: 480px;
+      max-width: 440px;
       text-align: center;
       padding: 36px 28px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
     }
-    .empty-state h2 {
-      margin: 0 0 8px;
-      font-size: 17px;
-      font-weight: 600;
+    .empty-stage img {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      margin-bottom: 12px;
+      opacity: 0.92;
     }
-    .empty-state p {
-      margin: 0 0 14px;
-      color: var(--text-2);
-      line-height: 1.55;
-    }
+    .empty-stage h2 { margin: 0 0 8px; font-size: 16.5px; font-weight: 600; }
+    .empty-stage p { margin: 0 0 18px; color: var(--stone); font-size: 13px; line-height: 1.55; }
     .code-inline {
       font-family: var(--mono);
-      font-size: 12px;
-      background: var(--bg);
+      font-size: 11.5px;
+      background: var(--canvas);
       border: 1px solid var(--border);
       padding: 2px 6px;
-      border-radius: 6px;
-      color: var(--text);
+      border-radius: 5px;
+      color: var(--ivory);
     }
 
-    .detail-grid {
-      display: grid;
-      grid-template-columns: minmax(280px, 420px) minmax(320px, 1fr);
-      gap: 22px;
-      align-items: start;
-      max-width: 1160px;
-      width: 100%;
-    }
-
-    .panel {
+    /* Right Publish Inspector */
+    .inspector {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-    }
-
-    .player-wrap {
+      border-left: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px 18px;
+      gap: 14px;
     }
 
-    .video-frame {
-      background: #000;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      overflow: hidden;
-      display: grid;
-      place-items: center;
-      max-height: 68vh;
-    }
-    .video-frame video {
-      width: 100%;
-      max-height: 68vh;
-      display: block;
-      object-fit: contain;
-    }
-
-    .stats-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .stat-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .reason-box {
-      font-size: 12.5px;
-      color: var(--text-2);
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 11px;
-    }
-
-    /* Upload form */
-    .form-head {
+    .inspector-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 10px;
     }
-    .form-head h2 {
+    .inspector-head h2 {
       margin: 0;
-      font-size: 16px;
+      font-size: 14.5px;
       font-weight: 600;
     }
 
@@ -500,70 +684,92 @@
       justify-content: space-between;
       font-size: 12px;
       font-weight: 500;
-      color: var(--text-2);
+      color: var(--stone);
     }
     .counter {
       font-family: var(--mono);
       font-size: 11px;
       font-variant-numeric: tabular-nums;
-      color: var(--text-3);
+      color: var(--muted);
     }
     .counter.over { color: var(--red); }
 
-    .row-2 {
+    .segmented {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 3px;
+      background: var(--canvas);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .segmented.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--stone);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 140ms var(--ease), color 140ms var(--ease);
+    }
+    .seg-btn:hover { color: var(--ivory); }
+    .seg-btn.active {
+      background: var(--surface-3);
+      color: var(--ivory);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
     }
 
     .check-row {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 13px;
-      color: var(--text-2);
-      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: var(--stone);
+      margin: 4px 0 14px;
       cursor: pointer;
     }
-    .check-row input { width: auto; accent-color: var(--accent); }
+    .check-row input { width: auto; accent-color: var(--amber); }
 
-    .alert {
+    .banner {
       padding: 10px 12px;
       border-radius: 8px;
       font-size: 12.5px;
       border: 1px solid var(--border);
       background: var(--surface-2);
-      color: var(--text-2);
-      margin-bottom: 12px;
+      color: var(--stone);
+      line-height: 1.45;
     }
-    .alert.warn { background: var(--amber-soft); border-color: rgba(245, 158, 11, 0.3); color: #fde68a; }
-    .alert.error { background: var(--red-soft); border-color: rgba(239, 68, 68, 0.3); color: #fecaca; }
-    .alert.success { background: var(--green-soft); border-color: rgba(34, 197, 94, 0.3); color: #bbf7d0; }
-    .alert a { color: inherit; font-weight: 600; }
+    .banner.amber { background: var(--amber-soft); border-color: rgba(242, 153, 26, 0.32); color: #FDE68A; }
+    .banner.green { background: var(--green-soft); border-color: rgba(34, 197, 94, 0.3); color: #BBF7D0; }
+    .banner.red { background: var(--red-soft); border-color: rgba(239, 68, 68, 0.3); color: #FECACA; }
+    .banner a { color: inherit; font-weight: 600; word-break: break-all; }
 
     .progress-track {
-      height: 8px;
+      height: 6px;
       border-radius: 99px;
-      background: var(--bg);
+      background: var(--canvas);
       border: 1px solid var(--border);
       overflow: hidden;
-      margin: 8px 0 6px;
+      margin-top: 8px;
     }
     .progress-fill {
       height: 100%;
       width: 0%;
-      background: var(--accent);
-      transition: width 180ms ease;
+      background: var(--amber);
+      transition: width 180ms var(--ease);
     }
 
-    /* Drawer */
+    /* Slide-over Settings Drawer */
     .backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(5, 7, 10, 0.65);
+      background: rgba(5, 5, 7, 0.7);
       display: none;
       justify-content: flex-end;
-      z-index: 40;
+      z-index: 50;
     }
     .backdrop.open { display: flex; }
 
@@ -574,58 +780,86 @@
       border-left: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      overflow: hidden;
-      box-shadow: -12px 0 36px rgba(0, 0, 0, 0.45);
+      box-shadow: -16px 0 40px rgba(0, 0, 0, 0.55);
     }
 
     .drawer-head {
-      padding: 16px 20px;
+      padding: 15px 20px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
-    .drawer-head h2 { margin: 0; font-size: 16px; font-weight: 600; }
+    .drawer-head h2 { margin: 0; font-size: 15.5px; font-weight: 600; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 12px 20px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 4px 10px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--stone);
+      cursor: pointer;
+      transition: color 140ms var(--ease), border-color 140ms var(--ease);
+    }
+    .tab-btn:hover { color: var(--ivory); }
+    .tab-btn.active { color: var(--ivory); border-bottom-color: var(--amber); }
 
     .drawer-body {
       padding: 18px 20px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 14px;
+      flex: 1;
     }
 
-    .settings-section {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .settings-section h3 {
-      margin: 0;
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .muted {
-      color: var(--text-2);
-      font-size: 12.5px;
-      margin: 0;
-    }
+    .tab-pane { display: none; flex-direction: column; gap: 14px; }
+    .tab-pane.active { display: flex; }
+
     .drop-zone {
       border: 1px dashed var(--border-strong);
       border-radius: 9px;
-      padding: 14px;
+      padding: 15px;
       text-align: center;
-      background: var(--bg);
-      color: var(--text-2);
+      background: var(--canvas);
+      color: var(--stone);
       font-size: 12.5px;
       cursor: pointer;
-      transition: border-color 120ms ease, background 120ms ease;
+      transition: border-color 140ms var(--ease), background 140ms var(--ease);
     }
-    .drop-zone.drag { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
+    .drop-zone:hover, .drop-zone.drag {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--ivory);
+    }
+
+    details.guide {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12px;
+      color: var(--stone);
+    }
+    details.guide summary {
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--ivory);
+    }
+    details.guide ol {
+      margin: 8px 0 2px;
+      padding-left: 18px;
+      line-height: 1.55;
+    }
 
     .actions-row {
       display: flex;
@@ -633,12 +867,16 @@
       gap: 8px;
       align-items: center;
     }
+    .muted { color: var(--stone); font-size: 12px; margin: 0; }
 
-    @media (max-width: 960px) {
+    @media (max-width: 1120px) {
       .app { height: auto; min-height: 100vh; overflow: visible; }
-      .workspace { grid-template-columns: 1fr; overflow: visible; }
-      .rail { max-height: 360px; border-right: none; border-bottom: 1px solid var(--border); }
-      .detail-grid { grid-template-columns: 1fr; }
+      .studio { grid-template-columns: 270px 1fr; overflow: visible; }
+      .inspector { grid-column: 1 / -1; border-left: none; border-top: 1px solid var(--border); }
+    }
+    @media (max-width: 780px) {
+      .studio { grid-template-columns: 1fr; }
+      .rail { max-height: 300px; border-right: none; border-bottom: 1px solid var(--border); }
     }
   </style>
 </head>
@@ -646,25 +884,30 @@
 <div class="app">
   <header>
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-          <polygon points="5 3 19 12 5 21 5 3"></polygon>
-        </svg>
-      </div>
-      <span>Klipo Studio</span>
-    </div>
-
-    <div class="header-meta">
-      <span class="pill" id="watch-pill" title="Auto-refreshing every 4 seconds">
-        <span class="dot live"></span>
+      <img class="brand-logo" src="/logo.png" alt="Klipo logo">
+      <span class="brand-name">Klipo</span>
+      <span class="muted" id="app-version" style="font-family:var(--mono);font-size:11px;color:var(--muted)"></span>
+      <span class="header-divider" aria-hidden="true"></span>
+      <span class="watch-pill" id="watch-pill" title="Auto-watching folder every 4s">
+        <span class="pulse-dot"></span>
         <span id="watch-label">Watching</span>
       </span>
-      <span class="pill" id="yt-pill">
-        <span class="dot" id="yt-dot"></span>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="yt-pill" id="yt-pill" title="Manage YouTube OAuth in Settings">
+        <span class="pulse-dot muted" id="yt-dot"></span>
         <span id="yt-label">YouTube: checking...</span>
-      </span>
+      </button>
+      <button class="btn btn-ghost btn-sm" id="refresh-btn" type="button" title="Refresh clips">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        Refresh
+      </button>
       <button class="btn btn-sm" id="open-settings-btn" type="button">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="3"></circle>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
         </svg>
@@ -673,47 +916,150 @@
     </div>
   </header>
 
-  <main class="workspace">
+  <main class="studio">
+    <!-- Left Rail: Watched Folders + Clips -->
     <aside class="rail">
       <div class="rail-top">
         <div class="rail-head">
-          <span class="rail-title">Clips &amp; Runs</span>
-          <button class="btn btn-ghost btn-sm" id="refresh-btn" type="button">Refresh</button>
+          <span class="rail-title">
+            Clips
+            <span class="count-pill" id="total-clips-pill">0</span>
+          </span>
+          <button class="btn btn-ghost btn-sm" id="toggle-folder-btn" type="button">+ Folder</button>
         </div>
-        <form class="root-form" id="add-root-form">
-          <input class="input input-sm" id="add-root-input" placeholder="Watch another folder path...">
+
+        <form class="folder-box" id="add-root-form">
+          <input class="input" id="add-root-input" placeholder="Folder path to watch...">
           <button class="btn btn-sm" type="submit">Add</button>
         </form>
+
         <div class="root-chips" id="root-chips"></div>
       </div>
 
+      <div id="queue-bar" class="queue-bar" style="display:none"></div>
       <div class="runs-list" id="runs-list"></div>
+
+      <div class="rail-foot">
+        <span>Use ↑ / ↓ to switch clips</span>
+        <span id="cookies-mini">Cookies: auto</span>
+      </div>
     </aside>
 
-    <section class="stage" id="stage"></section>
+    <!-- Center: Screening Player -->
+    <section class="stage" id="screening-stage"></section>
+
+    <!-- Right: Publish Inspector -->
+    <aside class="inspector" id="publish-inspector"></aside>
   </main>
 </div>
 
-<!-- Settings Drawer -->
-<div class="backdrop" id="settings-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-heading">
+<!-- Bulk Upload Drawer -->
+<div class="backdrop" id="batch-backdrop" role="dialog" aria-modal="true" aria-labelledby="batch-title">
   <div class="drawer">
     <div class="drawer-head">
-      <h2 id="settings-heading">Klipo Settings</h2>
-      <button class="btn btn-ghost btn-sm" id="close-settings-btn" type="button">Close</button>
+      <h2 id="batch-title">Upload All to YouTube</h2>
+      <button class="btn btn-ghost btn-sm" id="close-batch-btn" type="button">Esc · Close</button>
     </div>
 
     <div class="drawer-body">
-      <!-- 1. YouTube OAuth -->
-      <section class="settings-section">
-        <h3>YouTube OAuth</h3>
-        <p class="muted">
-          Create a <strong>Desktop app</strong> OAuth client in Google Cloud Console (enable <em>YouTube Data API v3</em>), then paste the client JSON or its file path below.
-        </p>
-        <div id="yt-status-box" class="alert" style="margin-bottom:0">Checking YouTube connection...</div>
+      <div id="batch-yt-banner"></div>
+      <div id="batch-error-box" class="banner red" style="display:none"></div>
+
+      <div class="field" style="margin-bottom:0">
+        <label class="field-label"><span>Visibility for all selected</span></label>
+        <div class="segmented" id="batch-privacy-seg">
+          <button type="button" class="seg-btn" data-bprivacy="public">Public</button>
+          <button type="button" class="seg-btn" data-bprivacy="unlisted">Unlisted</button>
+          <button type="button" class="seg-btn active" data-bprivacy="private">Private</button>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field" style="margin-bottom:0">
+          <label class="field-label" for="batch-category"><span>Category</span></label>
+          <select id="batch-category"></select>
+        </div>
+        <div class="field" style="margin-bottom:0;justify-content:flex-end">
+          <label class="check-row" style="margin:0 0 6px">
+            <input type="checkbox" id="batch-kids">
+            <span>Made for kids</span>
+          </label>
+        </div>
+      </div>
+
+      <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:11px 12px;display:flex;flex-direction:column;gap:9px">
+        <label class="check-row" style="margin:0;color:var(--ivory);font-weight:500">
+          <input type="checkbox" id="batch-stagger-check">
+          <span>Stagger scheduled publish times</span>
+        </label>
+        <div id="batch-stagger-fields" class="row-2" style="display:none">
+          <div class="field" style="margin-bottom:0">
+            <label class="field-label" for="batch-start-time"><span>First clip at</span></label>
+            <input class="input" id="batch-start-time" type="datetime-local">
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label class="field-label" for="batch-interval"><span>Spacing</span></label>
+            <select id="batch-interval">
+              <option value="4">Every 4 hours</option>
+              <option value="6">Every 6 hours</option>
+              <option value="12">Every 12 hours</option>
+              <option value="24" selected>Every 24 hours</option>
+              <option value="48">Every 48 hours</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="rail-head">
+        <span class="rail-title" id="batch-run-label">Clips in run</span>
+        <div class="actions-row" style="gap:10px">
+          <button type="button" class="link-btn" id="batch-select-unuploaded">Unuploaded only</button>
+          <button type="button" class="link-btn" id="batch-select-all">Select all</button>
+        </div>
+      </div>
+
+      <div class="batch-list" id="batch-list"></div>
+
+      <button class="btn btn-primary btn-block" id="batch-submit-btn" type="button">Upload Clips to YouTube</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Drawer -->
+<div class="backdrop" id="settings-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h2 id="settings-title">Klipo Settings</h2>
+      <button class="btn btn-ghost btn-sm" id="close-settings-btn" type="button">Esc · Close</button>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" type="button" role="tab" data-tab="youtube">YouTube OAuth</button>
+      <button class="tab-btn" type="button" role="tab" data-tab="cookies">Download Cookies</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Tab 1: YouTube OAuth -->
+      <div class="tab-pane active" id="tab-youtube">
+        <div id="yt-status-box" class="banner">Checking YouTube connection...</div>
+
+        <details class="guide">
+          <summary>How to get your Google Desktop OAuth JSON</summary>
+          <ol>
+            <li>Open Google Cloud Console, enable <strong>YouTube Data API v3</strong>.</li>
+            <li>Under <strong>Credentials → Create Credentials → OAuth client ID</strong>, pick <strong>Desktop app</strong>.</li>
+            <li>Download the JSON file and drop it below (or paste its contents).</li>
+          </ol>
+        </details>
+
+        <div class="drop-zone" id="yt-drop-zone" tabindex="0">
+          Drop Google <strong>client_secret_*.json</strong> here or click to browse
+          <input type="file" id="yt-file-picker" accept=".json,application/json" hidden>
+        </div>
 
         <div class="field" style="margin-bottom:0">
           <label class="field-label" for="yt-client-input">
-            <span>Google Desktop Client JSON (or file path)</span>
+            <span>Or paste client JSON / file path</span>
           </label>
           <textarea id="yt-client-input" rows="3" placeholder='{"installed":{"client_id":"...","client_secret":"..."}}'></textarea>
         </div>
@@ -723,45 +1069,43 @@
           <button class="btn btn-primary btn-sm" id="connect-yt-btn" type="button">Connect YouTube</button>
           <button class="btn btn-sm" id="disconnect-yt-btn" type="button" style="display:none">Disconnect</button>
         </div>
-        <div id="yt-settings-msg" class="muted"></div>
-      </section>
+        <p id="yt-settings-msg" class="muted"></p>
+      </div>
 
-      <!-- 2. yt-dlp Cookies -->
-      <section class="settings-section">
-        <h3>YouTube Download Cookies (<code>cookies.txt</code>)</h3>
+      <!-- Tab 2: yt-dlp Cookies -->
+      <div class="tab-pane" id="tab-cookies">
         <p class="muted">
-          Saved to <code id="config-dir-code" class="code-inline">...</code> and used automatically by <code class="code-inline">yt-dlp</code> when YouTube shows a bot check.
+          Stored globally in <code id="config-dir-code" class="code-inline">...</code> for <code class="code-inline">yt-dlp</code> downloads. Override per project with <code class="code-inline">KLIPO_CONFIG_DIR</code>.
         </p>
 
-        <div id="cookie-status-box" class="alert" style="margin-bottom:0">Checking cookies...</div>
+        <div id="cookie-status-box" class="banner">Checking cookies...</div>
 
         <div class="drop-zone" id="cookie-drop-zone" tabindex="0">
-          Drop <strong>cookies.txt</strong> here or click to select a Netscape cookies file
+          Drop <strong>cookies.txt</strong> here or click to browse
           <input type="file" id="cookie-file-picker" accept=".txt,text/plain" hidden>
         </div>
 
-        <div class="row-2">
-          <div class="field" style="margin-bottom:0">
-            <label class="field-label" for="cookie-mode-select"><span>Mode</span></label>
-            <select id="cookie-mode-select">
-              <option value="auto">Auto (file, then browser)</option>
-              <option value="file">Use cookies.txt file</option>
-              <option value="browser">Read browser</option>
-              <option value="off">Off</option>
-            </select>
+        <div class="field" style="margin-bottom:0">
+          <label class="field-label"><span>Cookie mode</span></label>
+          <div class="segmented cols-4" id="cookie-mode-seg">
+            <button type="button" class="seg-btn" data-mode="auto">Auto</button>
+            <button type="button" class="seg-btn" data-mode="file">File</button>
+            <button type="button" class="seg-btn" data-mode="browser">Browser</button>
+            <button type="button" class="seg-btn" data-mode="off">Off</button>
           </div>
-          <div class="field" style="margin-bottom:0">
-            <label class="field-label" for="cookie-browser-input"><span>Browser (optional)</span></label>
-            <input class="input" id="cookie-browser-input" placeholder="firefox or firefox:Profile">
-          </div>
+        </div>
+
+        <div class="field" style="margin-bottom:0">
+          <label class="field-label" for="cookie-browser-input"><span>Browser (when mode is Browser)</span></label>
+          <input class="input" id="cookie-browser-input" placeholder="firefox or firefox:Profile">
         </div>
 
         <div class="actions-row">
           <button class="btn btn-sm" id="save-cookie-mode-btn" type="button">Save Cookie Mode</button>
           <button class="btn btn-sm" id="clear-cookie-btn" type="button">Clear Saved cookies.txt</button>
         </div>
-        <div id="cookie-settings-msg" class="muted"></div>
-      </section>
+        <p id="cookie-settings-msg" class="muted"></p>
+      </div>
     </div>
   </div>
 </div>
@@ -772,10 +1116,23 @@
     roots: [],
     runs: [],
     selectedKey: null,
+    renderedVideoSig: "",
+    renderedInspectorSig: "",
     settings: null,
+    activeTab: "youtube",
+    cookieModeDraft: "auto",
     drafts: {},
     uploadPolls: {},
-    stageSig: "",
+    batch: {
+      runId: null,
+      selectedKeys: new Set(),
+      privacy: "private",
+      category: "22",
+      madeForKids: false,
+      stagger: false,
+      startTime: "",
+      intervalHours: 24,
+    },
   };
 
   const $ = (sel) => document.querySelector(sel);
@@ -795,87 +1152,107 @@
     return data;
   }
 
-  function formatDuration(sec) {
+  function fmtDur(sec) {
     const s = Math.max(0, Math.round(Number(sec) || 0));
     const m = Math.floor(s / 60);
     const r = s % 60;
-    return m ? `${m}m ${String(r).padStart(2, "0")}s` : `${r}s`;
+    return `${m}:${String(r).padStart(2, "0")}`;
   }
 
-  function formatBytes(bytes) {
+  function fmtTs(sec) {
+    const s = Math.max(0, Number(sec) || 0);
+    const m = Math.floor(s / 60);
+    const r = (s % 60).toFixed(1).padStart(4, "0");
+    return `${m}:${r}`;
+  }
+
+  function fmtBytes(bytes) {
     const n = Number(bytes) || 0;
     if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
     return `${(n / (1024 * 1024)).toFixed(1)} MB`;
   }
 
-  function findClip(key) {
+  function allClips() {
+    const list = [];
     for (const run of state.runs) {
-      for (const clip of (run.clips || [])) {
-        if (clip.key === key) return { run, clip };
-      }
+      for (const clip of (run.clips || [])) list.push({ run, clip });
     }
-    return null;
+    return list;
   }
 
-  function buildDefaultDraft(clip) {
-    const seo = clip.seo || {};
-    const title = String(seo.title || clip.title || "").slice(0, 100);
-    let desc = String(seo.description || "").trim();
-    const hashtags = Array.isArray(seo.hashtags) ? seo.hashtags.join(" ") : "";
-    if (hashtags && !desc.includes("#")) {
-      desc = desc ? `${desc}\n\n${hashtags}` : hashtags;
-    }
-    const tags = Array.isArray(seo.tags) ? seo.tags.join(", ") : String(seo.tags || "");
-    return {
-      title,
-      description: desc,
-      tags,
-      category: "22",
-      privacy: "private",
-      publish_at: "",
-      made_for_kids: false,
-    };
+  function findClip(key) {
+    return allClips().find((x) => x.clip.key === key) || null;
   }
 
   function getDraft(clip) {
     if (!state.drafts[clip.key]) {
-      state.drafts[clip.key] = buildDefaultDraft(clip);
+      const seo = clip.seo || {};
+      const title = String(seo.title || clip.title || "").slice(0, 100);
+      let desc = String(seo.description || "").trim();
+      const hashtags = Array.isArray(seo.hashtags) ? seo.hashtags.join(" ") : "";
+      if (hashtags && !desc.includes("#")) {
+        desc = desc ? `${desc}\n\n${hashtags}` : hashtags;
+      }
+      const tags = Array.isArray(seo.tags) ? seo.tags.join(", ") : String(seo.tags || "");
+      state.drafts[clip.key] = {
+        title,
+        description: desc,
+        tags,
+        category: "22",
+        privacy: "private",
+        publish_at: "",
+        made_for_kids: false,
+      };
     }
     return state.drafts[clip.key];
   }
 
   function renderHeader() {
+    if (state.settings?.version) {
+      $("#app-version").textContent = `v${state.settings.version}`;
+    }
     const rootName = state.roots[0] ? state.roots[0].split(/[\\/]/).filter(Boolean).pop() : "folder";
-    $("#watch-label").textContent = `Watching ${rootName}`;
+    const extra = state.roots.length > 1 ? ` (+${state.roots.length - 1})` : "";
+    $("#watch-label").textContent = `Watching ${rootName}${extra}`;
 
     const yt = state.settings?.youtube;
     const dot = $("#yt-dot");
     const lbl = $("#yt-label");
     if (!yt) {
-      dot.className = "dot";
+      dot.className = "pulse-dot muted";
       lbl.textContent = "YouTube: checking...";
-      return;
-    }
-    if (yt.connected) {
-      dot.className = "dot live";
-      lbl.textContent = yt.channel_title ? `YouTube: ${yt.channel_title}` : "YouTube: Connected";
+    } else if (yt.connected) {
+      dot.className = "pulse-dot";
+      lbl.textContent = yt.channel_title || "YouTube Connected";
     } else if (yt.client) {
-      dot.className = "dot warn";
-      lbl.textContent = "YouTube: Client ready (not signed in)";
+      dot.className = "pulse-dot amber";
+      lbl.textContent = "YouTube: Sign in";
     } else {
-      dot.className = "dot";
-      lbl.textContent = "YouTube: Not connected";
+      dot.className = "pulse-dot muted";
+      lbl.textContent = "YouTube: Connect";
+    }
+
+    const ck = state.settings?.cookies;
+    if (ck) {
+      const ckLabel = ck.check?.ok
+        ? `Cookies: ${ck.check.cookies} active`
+        : `Cookies: ${ck.mode}`;
+      $("#cookies-mini").textContent = ckLabel;
     }
   }
 
   function renderRoots() {
     const chips = $("#root-chips");
+    if (state.roots.length <= 1 && !$("#add-root-form").classList.contains("open")) {
+      chips.innerHTML = "";
+      return;
+    }
     chips.innerHTML = state.roots.map((r) => {
       const label = r.split(/[\\/]/).filter(Boolean).slice(-2).join("/");
-      const removeBtn = state.roots.length > 1
+      const rem = state.roots.length > 1
         ? `<button type="button" data-remove-root="${esc(r)}" title="Stop watching">×</button>`
         : "";
-      return `<span class="root-chip" title="${esc(r)}"><span>${esc(label || r)}</span>${removeBtn}</span>`;
+      return `<span class="root-chip" title="${esc(r)}"><span>${esc(label || r)}</span>${rem}</span>`;
     }).join("");
 
     chips.querySelectorAll("[data-remove-root]").forEach((btn) => {
@@ -891,266 +1268,370 @@
     });
   }
 
+  function renderQueueBar() {
+    const bar = $("#queue-bar");
+    const active = allClips()
+      .map(({ clip }) => ({ clip, up: clip.active_upload || state.uploadPolls[clip.key] }))
+      .filter((x) => x.up && x.up.state !== "done" && x.up.state !== "error");
+
+    if (!active.length) {
+      bar.style.display = "none";
+      bar.innerHTML = "";
+      return;
+    }
+
+    const current = active.find((x) => x.up.state === "uploading" || x.up.state === "checking" || x.up.state === "starting") || active[0];
+    const up = current.up;
+    const pct = up.size > 0 ? Math.min(100, Math.round((up.sent / up.size) * 100)) : 0;
+    const queuedCount = Math.max(0, active.length - 1);
+
+    bar.style.display = "flex";
+    bar.innerHTML = `
+      <div class="queue-bar-top">
+        <span>${esc(up.state === "checking" ? "Verifying" : "Uploading")} (${active.length} left · ${pct}%)</span>
+        <button type="button" class="btn btn-sm" id="stop-queue-btn" ${queuedCount === 0 ? "disabled title='Current upload will finish'" : ""}>Stop Queue</button>
+      </div>
+      <div class="mini-bar" style="margin-top:0"><div style="width:${pct}%"></div></div>`;
+
+    $("#stop-queue-btn")?.addEventListener("click", async () => {
+      try {
+        await api("/api/youtube/cancel-queue", { method: "POST", body: "{}" });
+        await refreshRuns();
+      } catch {}
+    });
+  }
+
   function renderRuns() {
+    renderQueueBar();
+    const items = allClips();
+    $("#total-clips-pill").textContent = String(items.length);
     const list = $("#runs-list");
     if (!state.runs.length) {
-      list.innerHTML = `<div class="muted" style="padding:12px">No clips or Klipo runs found in watched folders yet.</div>`;
+      list.innerHTML = `<div class="muted" style="padding:10px 6px">No clips or workspaces found yet.</div>`;
       return;
     }
 
     list.innerHTML = state.runs.map((run) => {
       const clips = run.clips || [];
-      let badgeHtml = `<span class="badge green">${clips.length} clip${clips.length === 1 ? "" : "s"}</span>`;
+      let badge = `<span class="tag">${clips.length}</span>`;
       if (run.stage === "prepared") {
-        badgeHtml = `<span class="badge amber">Prepared (${run.chunk_count || 0} chunks)</span>`;
+        badge = `<span class="tag amber">Prepared · ${run.chunk_count || 0}ch</span>`;
       } else if (run.stage === "planned") {
-        badgeHtml = `<span class="badge accent">Planned (${run.planned_count || 0} clips)</span>`;
+        badge = `<span class="tag amber">Planned · ${run.planned_count || 0}</span>`;
       }
 
-      const itemsHtml = clips.map((clip) => {
+      const pendingCount = clips.filter((c) => !c.youtube).length;
+      const uploadAllBtn = clips.length > 0
+        ? `<button type="button" class="upload-all-btn" data-upload-all-run="${esc(run.id)}">${pendingCount > 0 ? `Upload All (${pendingCount})` : "Upload All"}</button>`
+        : "";
+
+      const rows = clips.map((clip) => {
         const active = clip.key === state.selectedKey ? "active" : "";
-        const scorePart = clip.score != null ? `Score ${clip.score}` : "";
-        const durPart = clip.duration ? formatDuration(clip.duration) : formatBytes(clip.size_bytes);
-        const statusBadge = clip.youtube
-          ? `<span class="badge green">Uploaded</span>`
-          : (clip.active_upload ? `<span class="badge accent">Uploading</span>` : "");
+        const up = clip.active_upload || state.uploadPolls[clip.key];
+        const dur = clip.duration ? fmtDur(clip.duration) : fmtBytes(clip.size_bytes);
+        const score = clip.score != null ? `<span>Score ${clip.score}</span>` : "";
+
+        let rightBadge = "";
+        let progressBar = "";
+        if (clip.youtube) {
+          rightBadge = `<span class="tag green" title="Uploaded to YouTube">✓</span>`;
+        } else if (up && up.state !== "done" && up.state !== "error") {
+          const pct = up.size > 0 ? Math.min(100, Math.round((up.sent / up.size) * 100)) : 8;
+          rightBadge = `<span class="tag amber">${pct}%</span>`;
+          progressBar = `<div class="mini-bar"><div style="width:${pct}%"></div></div>`;
+        }
 
         return `
-          <button type="button" class="clip-item ${active}" data-clip-key="${esc(clip.key)}">
-            <span class="clip-num">${clip.index}</span>
-            <span class="clip-meta">
-              <span class="clip-title">${esc(clip.title)}</span>
-              <span class="clip-sub">
-                ${scorePart ? `<span>${esc(scorePart)}</span>` : ""}
-                <span>${esc(durPart)}</span>
+          <button type="button" class="clip-row ${active}" data-clip-key="${esc(clip.key)}">
+            <span class="clip-idx">${String(clip.index).padStart(2, "0")}</span>
+            <span class="clip-body">
+              <span class="clip-name">${esc(clip.title)}</span>
+              <span class="clip-meta">
+                <span>${esc(dur)}</span>
+                ${score}
               </span>
+              ${progressBar}
             </span>
-            ${statusBadge}
+            ${rightBadge}
           </button>`;
       }).join("");
 
-      const emptyNote = !clips.length
-        ? `<div class="muted" style="padding:4px 8px">Waiting for agent to finish rendering...</div>`
+      const waiting = !clips.length
+        ? `<div class="muted" style="padding:3px 8px">Waiting for agent render...</div>`
         : "";
 
       return `
         <div class="run-group">
-          <div class="run-header">
-            <span class="run-name" title="${esc(run.dir)}">${esc(run.title)}</span>
-            ${badgeHtml}
+          <div class="run-head">
+            <span class="run-title" title="${esc(run.dir)}">${esc(run.title)}</span>
+            <div class="run-head-actions">${uploadAllBtn}${badge}</div>
           </div>
-          ${itemsHtml}${emptyNote}
+          ${rows}${waiting}
         </div>`;
     }).join("");
+
+    list.querySelectorAll("[data-upload-all-run]").forEach((btn) => {
+      btn.addEventListener("click", () => openBatchModal(btn.dataset.uploadAllRun));
+    });
 
     list.querySelectorAll("[data-clip-key]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.selectedKey = btn.dataset.clipKey;
-        renderRuns();
-        renderStage();
+        renderAll(true);
       });
+    });
+  }
+
+  function renderScreeningStage(force = false) {
+    const found = state.selectedKey ? findClip(state.selectedKey) : null;
+    const nextSig = found ? `${found.clip.key}|${Math.floor(found.clip.mtime || 0)}` : "empty";
+    if (!force && nextSig === state.renderedVideoSig) return;
+    state.renderedVideoSig = nextSig;
+
+    const stage = $("#screening-stage");
+    if (!found) {
+      stage.innerHTML = `
+        <div class="empty-stage">
+          <img src="/logo.png" alt="Klipo">
+          <h2>Ready for your clips</h2>
+          <p>Ask your agent to clip a video with Klipo, or run <span class="code-inline">klipo render</span> in a watched folder. Finished shorts and 16:9 compilations appear here automatically.</p>
+          <button class="btn" id="empty-settings-btn" type="button">Setup YouTube OAuth &amp; Cookies</button>
+        </div>`;
+      $("#empty-settings-btn")?.addEventListener("click", () => openSettings("youtube"));
+      return;
+    }
+
+    const { clip } = found;
+    const src = `/api/video?path=${encodeURIComponent(clip.path)}&t=${Math.floor(clip.mtime || 0)}`;
+    const span = clip.end_time > clip.start_time
+      ? `<span class="mono-stat">${fmtTs(clip.start_time)} → ${fmtTs(clip.end_time)}</span>`
+      : "";
+    const dur = clip.duration ? `<span class="mono-stat">${fmtDur(clip.duration)}</span>` : "";
+    const size = `<span class="mono-stat">${fmtBytes(clip.size_bytes)}</span>`;
+    const score = clip.score != null ? `<span class="tag amber">Score ${clip.score}</span>` : "";
+    const hook = clip.hook_score != null ? `<span class="mono-stat">Hook ${clip.hook_score}</span>` : "";
+
+    stage.innerHTML = `
+      <div class="cinema-box">
+        <video src="${src}" controls preload="metadata" playsinline></video>
+      </div>
+      <div class="screening-bar">
+        <div class="screening-top">
+          <h2 class="screening-title">${esc(clip.title)}</h2>
+          <button class="btn btn-sm" id="reveal-btn" type="button">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+            </svg>
+            Reveal in Folder
+          </button>
+        </div>
+        <div class="metrics">${span}${dur}${size}${score}${hook}</div>
+        ${clip.virality_reason ? `<p class="reason-line">${esc(clip.virality_reason)}</p>` : ""}
+      </div>`;
+
+    $("#reveal-btn")?.addEventListener("click", () => {
+      api("/api/reveal", { method: "POST", body: JSON.stringify({ path: clip.path }) }).catch(() => {});
     });
   }
 
   function ytCountTags(raw) {
     const clean = String(raw || "").split(",").map((t) => t.trim()).filter(Boolean);
-    const total = clean.reduce((acc, t) => acc + t.length + (t.includes(" ") ? 2 : 0), 0) + Math.max(0, clean.length - 1);
-    return total;
+    return clean.reduce((acc, t) => acc + t.length + (t.includes(" ") ? 2 : 0), 0) + Math.max(0, clean.length - 1);
   }
 
   function updateCounters(draft) {
-    const titleEl = $("#f-title-count");
-    const descEl = $("#f-desc-count");
-    const tagsEl = $("#f-tags-count");
-    if (titleEl) {
+    const tEl = $("#f-title-count");
+    const dEl = $("#f-desc-count");
+    const gEl = $("#f-tags-count");
+    if (tEl) {
       const len = draft.title.length;
-      titleEl.textContent = `${len} / 100`;
-      titleEl.className = "counter" + (len > 100 || len === 0 ? " over" : "");
+      tEl.textContent = `${len}/100`;
+      tEl.className = "counter" + (len > 100 || len === 0 ? " over" : "");
     }
-    if (descEl) {
+    if (dEl) {
       const bytes = new TextEncoder().encode(draft.description).length;
-      descEl.textContent = `${bytes} / 5000 B`;
-      descEl.className = "counter" + (bytes > 5000 ? " over" : "");
+      dEl.textContent = `${bytes}/5000 B`;
+      dEl.className = "counter" + (bytes > 5000 ? " over" : "");
     }
-    if (tagsEl) {
+    if (gEl) {
       const total = ytCountTags(draft.tags);
-      tagsEl.textContent = `${total} / 500`;
-      tagsEl.className = "counter" + (total > 500 ? " over" : "");
+      gEl.textContent = `${total}/500`;
+      gEl.className = "counter" + (total > 500 ? " over" : "");
     }
   }
 
-  function renderStage() {
-    const stage = $("#stage");
+  function renderPublishBannerHtml(clip, yt) {
+    const up = clip.active_upload || state.uploadPolls[clip.key];
+    if (clip.youtube) {
+      const privWarn = clip.youtube.kept_private
+        ? `<div class="banner amber" style="margin-top:8px">Kept <strong>private</strong> by YouTube because your Google Cloud OAuth project is still in testing/unaudited.</div>`
+        : "";
+      return `
+        <div class="banner green">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <strong>Published${clip.youtube.channel_title ? ` · ${esc(clip.youtube.channel_title)}` : ""}</strong>
+            <button type="button" class="btn btn-sm" id="copy-yt-url-btn" data-url="${esc(clip.youtube.url)}">Copy Link</button>
+          </div>
+          <div style="margin-top:4px"><a href="${esc(clip.youtube.url)}" target="_blank" rel="noopener">${esc(clip.youtube.url)}</a></div>
+          ${privWarn}
+        </div>`;
+    }
+    if (up && up.state !== "done") {
+      if (up.state === "error") {
+        return `<div class="banner red">${esc(up.error || "Upload failed.")}</div>`;
+      }
+      const pct = up.size > 0 ? Math.min(100, Math.round((up.sent / up.size) * 100)) : 0;
+      const lbl = up.state === "queued"
+        ? (up.ahead ? `Queued (#${up.ahead + 1} in line)` : "Queued...")
+        : `${up.state === "checking" ? "Checking on YouTube..." : "Uploading"} ${pct}% · ${fmtBytes(up.sent)} / ${fmtBytes(up.size)}`;
+      return `
+        <div class="banner">
+          <div>${esc(lbl)}${up.note ? ` · ${esc(up.note)}` : ""}</div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>`;
+    }
+    if (!yt?.connected) {
+      return `
+        <div class="banner amber">
+          YouTube is not connected yet.
+          <button type="button" id="inline-connect-btn" style="background:none;border:none;color:inherit;text-decoration:underline;cursor:pointer;font-weight:600;padding:0">Connect in Settings</button>
+        </div>`;
+    }
+    return "";
+  }
+
+  function renderPublishInspector(force = false) {
+    const inspector = $("#publish-inspector");
     const found = state.selectedKey ? findClip(state.selectedKey) : null;
+    const yt = state.settings?.youtube;
+    const up = found ? (found.clip.active_upload || state.uploadPolls[found.clip.key]) : null;
+    const nextSig = found
+      ? [
+          found.clip.key,
+          Boolean(yt?.connected),
+          found.clip.youtube?.video_id || "",
+          up ? `${up.state}:${up.sent}:${up.error || ""}` : "",
+        ].join("|")
+      : `empty|${Boolean(yt?.connected)}`;
+
+    const active = document.activeElement;
+    const typingInForm = active && inspector.contains(active);
+    if (!force && (typingInForm || nextSig === state.renderedInspectorSig)) return;
+    state.renderedInspectorSig = nextSig;
 
     if (!found) {
-      stage.innerHTML = `
-        <div class="empty-state">
-          <h2>Ready for your clips</h2>
-          <p>Run your agent with Klipo (or <span class="code-inline">klipo render</span>) in any watched folder. Rendered shorts and 16:9 compilations appear here automatically for preview and YouTube upload.</p>
-          <button class="btn" id="empty-settings-btn" type="button">Configure YouTube OAuth &amp; cookies.txt</button>
-        </div>`;
-      $("#empty-settings-btn")?.addEventListener("click", openSettings);
+      inspector.innerHTML = `
+        <div class="inspector-head"><h2>Publish to YouTube</h2></div>
+        <div class="banner">Select any rendered clip on the left to preview it and edit its YouTube title, description, tags, and visibility.</div>`;
       return;
     }
 
     const { run, clip } = found;
     const draft = getDraft(clip);
-    const yt = state.settings?.youtube;
     const categories = yt?.categories || [
       ["20", "Gaming"], ["22", "People & Blogs"], ["24", "Entertainment"],
       ["23", "Comedy"], ["27", "Education"], ["28", "Science & Technology"],
     ];
-    const videoSrc = `/api/video?path=${encodeURIComponent(clip.path)}&t=${Math.floor(clip.mtime || 0)}`;
-    const activeUpload = clip.active_upload || state.uploadPolls[clip.key];
+    const uploading = up && up.state !== "error" && up.state !== "done";
 
-    let uploadBanner = "";
-    if (clip.youtube) {
-      const warn = clip.youtube.kept_private
-        ? `<div class="alert warn" style="margin-top:8px;margin-bottom:0">YouTube kept this upload <strong>private</strong> because your Google OAuth project is still unaudited/in testing.</div>`
-        : "";
-      uploadBanner = `
-        <div class="alert success">
-          Uploaded to YouTube${clip.youtube.channel_title ? ` (${esc(clip.youtube.channel_title)})` : ""}:
-          <a href="${esc(clip.youtube.url)}" target="_blank" rel="noopener">${esc(clip.youtube.url)}</a>
-          ${warn}
-        </div>`;
-    } else if (activeUpload && activeUpload.state !== "done") {
-      if (activeUpload.state === "error") {
-        uploadBanner = `<div class="alert error">${esc(activeUpload.error || "Upload failed.")}</div>`;
-      } else {
-        const pct = activeUpload.size > 0 ? Math.min(100, Math.round((activeUpload.sent / activeUpload.size) * 100)) : 0;
-        const label = activeUpload.state === "queued"
-          ? (activeUpload.ahead ? `Queued (#${activeUpload.ahead + 1} in line)` : "Queued...")
-          : `${activeUpload.state === "checking" ? "Verifying on YouTube..." : "Uploading"} ${pct}% (${formatBytes(activeUpload.sent)} / ${formatBytes(activeUpload.size)})`;
-        uploadBanner = `
-          <div class="alert">
-            <div>${esc(label)}${activeUpload.note ? ` · ${esc(activeUpload.note)}` : ""}</div>
-            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-          </div>`;
-      }
-    } else if (!yt?.connected) {
-      uploadBanner = `
-        <div class="alert warn">
-          Connect your YouTube channel in <button type="button" class="btn btn-ghost btn-sm" id="inline-connect-link" style="padding:0 4px;text-decoration:underline;color:inherit">Settings</button> to upload clips directly.
-        </div>`;
-    }
+    inspector.innerHTML = `
+      <div class="inspector-head">
+        <h2>Publish to YouTube</h2>
+        <span class="muted">${esc(run.title)}</span>
+      </div>
 
-    const stats = [];
-    if (clip.duration) stats.push(`<span class="badge">${esc(formatDuration(clip.duration))}</span>`);
-    stats.push(`<span class="badge">${esc(formatBytes(clip.size_bytes))}</span>`);
-    if (clip.score != null) stats.push(`<span class="badge accent">Score ${clip.score}</span>`);
-    if (clip.hook_score != null) stats.push(`<span class="badge">Hook ${clip.hook_score}</span>`);
+      <div id="publish-banner-slot">${renderPublishBannerHtml(clip, yt)}</div>
+      <div id="upload-form-error" class="banner red" style="display:none"></div>
 
-    stage.innerHTML = `
-      <div class="detail-grid">
-        <div class="panel player-wrap">
-          <div class="video-frame">
-            <video src="${videoSrc}" controls preload="metadata" playsinline></video>
-          </div>
-          <div class="stats-row">
-            <div class="stat-group">${stats.join("")}</div>
-            <button class="btn btn-sm" id="reveal-btn" type="button">Reveal in Folder</button>
-          </div>
-          ${clip.virality_reason ? `<div class="reason-box">${esc(clip.virality_reason)}</div>` : ""}
+      <form id="upload-form">
+        <div class="field">
+          <label class="field-label" for="f-title">
+            <span>Title</span>
+            <span class="counter" id="f-title-count"></span>
+          </label>
+          <input class="input" id="f-title" value="${esc(draft.title)}" maxlength="120" required>
         </div>
 
-        <div class="panel">
-          <div class="form-head">
-            <h2>Upload to YouTube</h2>
-            <span class="muted">${esc(run.title)}</span>
-          </div>
-
-          ${uploadBanner}
-          <div id="upload-form-error" class="alert error" style="display:none"></div>
-
-          <form id="upload-form">
-            <div class="field">
-              <label class="field-label" for="f-title">
-                <span>Title</span>
-                <span class="counter" id="f-title-count"></span>
-              </label>
-              <input class="input" id="f-title" value="${esc(draft.title)}" maxlength="120" required>
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="f-desc">
-                <span>Description</span>
-                <span class="counter" id="f-desc-count"></span>
-              </label>
-              <textarea id="f-desc" rows="4">${esc(draft.description)}</textarea>
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="f-tags">
-                <span>Tags (comma-separated)</span>
-                <span class="counter" id="f-tags-count"></span>
-              </label>
-              <input class="input" id="f-tags" value="${esc(draft.tags)}">
-            </div>
-
-            <div class="row-2">
-              <div class="field">
-                <label class="field-label" for="f-category"><span>Category</span></label>
-                <select id="f-category">
-                  ${categories.map(([id, name]) =>
-                    `<option value="${esc(id)}" ${draft.category === id ? "selected" : ""}>${esc(name)}</option>`
-                  ).join("")}
-                </select>
-              </div>
-              <div class="field">
-                <label class="field-label" for="f-privacy"><span>Visibility</span></label>
-                <select id="f-privacy">
-                  <option value="public" ${draft.privacy === "public" ? "selected" : ""}>Public</option>
-                  <option value="unlisted" ${draft.privacy === "unlisted" ? "selected" : ""}>Unlisted</option>
-                  <option value="private" ${draft.privacy === "private" ? "selected" : ""}>Private</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="field">
-              <label class="field-label" for="f-schedule"><span>Schedule publish (optional, local time)</span></label>
-              <input class="input" id="f-schedule" type="datetime-local" value="${esc(draft.publish_at)}">
-            </div>
-
-            <label class="check-row">
-              <input type="checkbox" id="f-kids" ${draft.made_for_kids ? "checked" : ""}>
-              <span>Made for kids</span>
-            </label>
-
-            <div class="actions-row">
-              <button class="btn btn-primary" id="upload-btn" type="submit" ${!yt?.connected || (activeUpload && activeUpload.state !== "error" && activeUpload.state !== "done") ? "disabled" : ""}>
-                ${clip.youtube ? "Upload Again" : "Upload to YouTube"}
-              </button>
-              <span class="muted">${esc(clip.filename)}</span>
-            </div>
-          </form>
+        <div class="field">
+          <label class="field-label" for="f-desc">
+            <span>Description</span>
+            <span class="counter" id="f-desc-count"></span>
+          </label>
+          <textarea id="f-desc" rows="4">${esc(draft.description)}</textarea>
         </div>
-      </div>`;
+
+        <div class="field">
+          <label class="field-label" for="f-tags">
+            <span>Tags (comma-separated)</span>
+            <span class="counter" id="f-tags-count"></span>
+          </label>
+          <input class="input" id="f-tags" value="${esc(draft.tags)}">
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="f-category"><span>Category</span></label>
+          <select id="f-category">
+            ${categories.map(([id, name]) =>
+              `<option value="${esc(id)}" ${draft.category === id ? "selected" : ""}>${esc(name)}</option>`
+            ).join("")}
+          </select>
+        </div>
+
+        <div class="field">
+          <label class="field-label"><span>Visibility</span></label>
+          <div class="segmented" id="privacy-seg">
+            <button type="button" class="seg-btn ${draft.privacy === "public" ? "active" : ""}" data-privacy="public">Public</button>
+            <button type="button" class="seg-btn ${draft.privacy === "unlisted" ? "active" : ""}" data-privacy="unlisted">Unlisted</button>
+            <button type="button" class="seg-btn ${draft.privacy === "private" ? "active" : ""}" data-privacy="private">Private</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="f-schedule"><span>Schedule publish (optional)</span></label>
+          <input class="input" id="f-schedule" type="datetime-local" value="${esc(draft.publish_at)}">
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="f-kids" ${draft.made_for_kids ? "checked" : ""}>
+          <span>Made for kids</span>
+        </label>
+
+        <button class="btn btn-primary btn-block" id="upload-btn" type="submit" ${!yt?.connected || uploading ? "disabled" : ""}>
+          ${clip.youtube ? "Upload Again" : "Upload to YouTube"}
+        </button>
+      </form>`;
 
     updateCounters(draft);
 
-    $("#inline-connect-link")?.addEventListener("click", openSettings);
-    $("#reveal-btn")?.addEventListener("click", () => {
-      api("/api/reveal", { method: "POST", body: JSON.stringify({ path: clip.path }) }).catch(() => {});
+    $("#inline-connect-btn")?.addEventListener("click", () => openSettings("youtube"));
+    $("#copy-yt-url-btn")?.addEventListener("click", async (e) => {
+      const url = e.currentTarget.dataset.url;
+      try {
+        await navigator.clipboard.writeText(url);
+        e.currentTarget.textContent = "Copied";
+        setTimeout(() => { e.currentTarget.textContent = "Copy Link"; }, 1400);
+      } catch {}
     });
 
     $("#f-title").addEventListener("input", (e) => { draft.title = e.target.value; updateCounters(draft); });
     $("#f-desc").addEventListener("input", (e) => { draft.description = e.target.value; updateCounters(draft); });
     $("#f-tags").addEventListener("input", (e) => { draft.tags = e.target.value; updateCounters(draft); });
     $("#f-category").addEventListener("change", (e) => { draft.category = e.target.value; });
-    $("#f-privacy").addEventListener("change", (e) => { draft.privacy = e.target.value; });
     $("#f-schedule").addEventListener("change", (e) => { draft.publish_at = e.target.value; });
     $("#f-kids").addEventListener("change", (e) => { draft.made_for_kids = e.target.checked; });
+
+    inspector.querySelectorAll("[data-privacy]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        draft.privacy = btn.dataset.privacy;
+        inspector.querySelectorAll("[data-privacy]").forEach((b) => b.classList.toggle("active", b === btn));
+      });
+    });
 
     $("#upload-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const errBox = $("#upload-form-error");
       errBox.style.display = "none";
-      let publishIso = null;
-      if (draft.publish_at) {
-        publishIso = new Date(draft.publish_at).toISOString();
-      }
+      const publishIso = draft.publish_at ? new Date(draft.publish_at).toISOString() : null;
       try {
         const res = await api("/api/youtube/upload", {
           method: "POST",
@@ -1168,8 +1649,7 @@
         });
         state.uploadPolls[clip.key] = res.upload;
         pollUpload(clip.key, res.uid);
-        renderRuns();
-        renderStage();
+        renderAll(true);
       } catch (err) {
         errBox.textContent = err.message;
         errBox.style.display = "block";
@@ -1187,18 +1667,22 @@
           await refreshRuns();
           return;
         }
-        if (st.state === "error") {
-          renderRuns();
-          if (state.selectedKey === clipKey) renderStage();
-          return;
-        }
-        if (state.selectedKey === clipKey) renderStage();
+        renderRuns();
+        if (state.selectedKey === clipKey) renderPublishInspector(true);
+        if (st.state === "error") return;
         setTimeout(tick, 900);
       } catch {
         setTimeout(tick, 1500);
       }
     };
     setTimeout(tick, 600);
+  }
+
+  function setDrawerTab(tab) {
+    state.activeTab = tab;
+    document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+    $("#tab-youtube").classList.toggle("active", tab === "youtube");
+    $("#tab-cookies").classList.toggle("active", tab === "cookies");
   }
 
   function renderSettingsDrawer() {
@@ -1210,19 +1694,19 @@
     const connBtn = $("#connect-yt-btn");
     const discBtn = $("#disconnect-yt-btn");
     if (yt.connected) {
-      ytBox.className = "alert success";
+      ytBox.className = "banner green";
       ytBox.textContent = `Connected to ${yt.channel_title || "YouTube channel"}.`;
       connBtn.style.display = "none";
       discBtn.style.display = "inline-flex";
     } else if (yt.client) {
-      ytBox.className = "alert warn";
-      ytBox.textContent = `Client saved (${yt.client_id.slice(0, 18)}...). Click Connect YouTube to sign in.`;
+      ytBox.className = "banner amber";
+      ytBox.textContent = `Client saved (${yt.client_id.slice(0, 22)}...). Click Connect YouTube to authorize.`;
       connBtn.style.display = "inline-flex";
       connBtn.disabled = false;
       discBtn.style.display = "none";
     } else {
-      ytBox.className = "alert";
-      ytBox.textContent = "No Google OAuth client configured yet.";
+      ytBox.className = "banner";
+      ytBox.textContent = "No Google Desktop OAuth client saved yet.";
       connBtn.style.display = "inline-flex";
       connBtn.disabled = true;
       discBtn.style.display = "none";
@@ -1230,21 +1714,26 @@
 
     const ck = state.settings.cookies;
     const ckBox = $("#cookie-status-box");
-    $("#cookie-mode-select").value = ck.mode || "auto";
+    state.cookieModeDraft = ck.mode || "auto";
+    document.querySelectorAll("#cookie-mode-seg [data-mode]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.mode === state.cookieModeDraft);
+    });
     $("#cookie-browser-input").value = ck.browser || "";
+
     if (ck.check && ck.check.ok) {
-      ckBox.className = ck.check.signed_in ? "alert success" : "alert warn";
+      ckBox.className = ck.check.signed_in ? "banner green" : "banner amber";
       ckBox.textContent = `${ck.check.cookies} YouTube cookies (${ck.check.signed_in ? "signed-in session" : "not signed in"}) at ${ck.active_file}`;
     } else if (ck.active_file) {
-      ckBox.className = "alert error";
+      ckBox.className = "banner red";
       ckBox.textContent = `${ck.active_file}: ${ck.check?.reason || "Invalid cookies file"}`;
     } else {
-      ckBox.className = "alert";
+      ckBox.className = "banner";
       ckBox.textContent = `Mode: ${ck.mode}. No cookies.txt saved yet.`;
     }
   }
 
-  function openSettings() {
+  function openSettings(tab = "youtube") {
+    setDrawerTab(tab);
     $("#settings-backdrop").classList.add("open");
     refreshSettings();
   }
@@ -1256,6 +1745,7 @@
     state.settings = await api("/api/settings");
     renderHeader();
     renderSettingsDrawer();
+    renderPublishInspector();
   }
 
   async function refreshRuns() {
@@ -1263,47 +1753,39 @@
     state.roots = res.roots;
     state.runs = res.runs;
     if (!state.selectedKey || !findClip(state.selectedKey)) {
-      const firstRunWithClips = state.runs.find((r) => (r.clips || []).length > 0);
-      state.selectedKey = firstRunWithClips ? firstRunWithClips.clips[0].key : null;
+      const first = allClips()[0];
+      state.selectedKey = first ? first.clip.key : null;
     }
     renderAll();
   }
 
-  function computeStageSig() {
-    const found = state.selectedKey ? findClip(state.selectedKey) : null;
-    const yt = state.settings?.youtube;
-    if (!found) return `empty|${Boolean(yt?.connected)}`;
-    const { clip } = found;
-    const up = clip.active_upload || state.uploadPolls[clip.key];
-    return [
-      clip.key,
-      Math.floor(clip.mtime || 0),
-      Boolean(yt?.connected),
-      clip.youtube ? clip.youtube.video_id : "",
-      up ? `${up.state}:${up.sent}:${up.error || ""}` : "",
-    ].join("|");
-  }
-
-  function renderAll() {
+  function renderAll(forceDetail = false) {
     renderHeader();
     renderRoots();
     renderRuns();
-    const active = document.activeElement;
-    const typingInForm = active && $("#upload-form")?.contains(active);
-    const nextSig = computeStageSig();
-    if (!typingInForm && nextSig !== state.stageSig) {
-      state.stageSig = nextSig;
-      renderStage();
-    }
+    renderScreeningStage(forceDetail);
+    renderPublishInspector(forceDetail);
   }
 
-  // Wire header & drawer controls
-  $("#open-settings-btn").addEventListener("click", openSettings);
+  // Event wiring
+  $("#open-settings-btn").addEventListener("click", () => openSettings("youtube"));
+  $("#yt-pill").addEventListener("click", () => openSettings("youtube"));
   $("#close-settings-btn").addEventListener("click", closeSettings);
   $("#settings-backdrop").addEventListener("click", (e) => {
     if (e.target === $("#settings-backdrop")) closeSettings();
   });
+
+  document.querySelectorAll("[data-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => setDrawerTab(btn.dataset.tab));
+  });
+
   $("#refresh-btn").addEventListener("click", refreshRuns);
+  $("#toggle-folder-btn").addEventListener("click", () => {
+    const form = $("#add-root-form");
+    form.classList.toggle("open");
+    renderRoots();
+    if (form.classList.contains("open")) $("#add-root-input").focus();
+  });
 
   $("#add-root-form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1324,19 +1806,61 @@
     }
   });
 
-  $("#save-client-btn").addEventListener("click", async () => {
+  async function saveClientText(raw) {
     const msg = $("#yt-settings-msg");
     msg.textContent = "";
     try {
       const st = await api("/api/youtube/client", {
         method: "POST",
-        body: JSON.stringify({ client: $("#yt-client-input").value }),
+        body: JSON.stringify({ client: raw }),
       });
       state.settings.youtube = st;
-      msg.textContent = st.client ? "Client saved." : "Client cleared.";
+      msg.textContent = st.client ? "Google Desktop OAuth client saved." : "Client cleared.";
       renderHeader();
       renderSettingsDrawer();
-      renderStage();
+      renderPublishInspector(true);
+    } catch (err) {
+      msg.textContent = err.message;
+    }
+  }
+
+  $("#save-client-btn").addEventListener("click", () => saveClientText($("#yt-client-input").value));
+
+  function wireDrop(zone, picker, onFile) {
+    zone.addEventListener("click", () => picker.click());
+    zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("drag"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("drag"));
+    zone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      zone.classList.remove("drag");
+      const file = e.dataTransfer?.files?.[0];
+      if (file) onFile(file);
+    });
+    picker.addEventListener("change", () => {
+      const file = picker.files?.[0];
+      if (file) onFile(file);
+    });
+  }
+
+  wireDrop($("#yt-drop-zone"), $("#yt-file-picker"), async (file) => {
+    const text = await file.text();
+    $("#yt-client-input").value = text;
+    await saveClientText(text);
+  });
+
+  wireDrop($("#cookie-drop-zone"), $("#cookie-file-picker"), async (file) => {
+    const msg = $("#cookie-settings-msg");
+    msg.textContent = "Validating cookies.txt...";
+    try {
+      const text = await file.text();
+      const res = await api("/api/settings/cookies", {
+        method: "POST",
+        body: JSON.stringify({ content: text, filename: file.name }),
+      });
+      state.settings.cookies = res.cookies;
+      msg.textContent = "Saved and verified cookies.txt.";
+      renderHeader();
+      renderSettingsDrawer();
     } catch (err) {
       msg.textContent = err.message;
     }
@@ -1355,49 +1879,17 @@
   $("#disconnect-yt-btn").addEventListener("click", async () => {
     const st = await api("/api/youtube/disconnect", { method: "POST", body: "{}" });
     state.settings.youtube = st;
-    $("#yt-settings-msg").textContent = "Disconnected.";
+    $("#yt-settings-msg").textContent = "Disconnected YouTube channel.";
     renderHeader();
     renderSettingsDrawer();
-    renderStage();
+    renderPublishInspector(true);
   });
 
-  window.addEventListener("message", (e) => {
-    if (e.data?.type === "klipo-youtube-auth") {
-      refreshSettings().then(renderStage);
-    }
-  });
-
-  async function uploadCookieFile(file) {
-    const msg = $("#cookie-settings-msg");
-    msg.textContent = "Validating cookies.txt...";
-    try {
-      const text = await file.text();
-      const res = await api("/api/settings/cookies", {
-        method: "POST",
-        body: JSON.stringify({ content: text, filename: file.name }),
-      });
-      state.settings.cookies = res.cookies;
-      msg.textContent = "Saved cookies.txt.";
-      renderSettingsDrawer();
-    } catch (err) {
-      msg.textContent = err.message;
-    }
-  }
-
-  const dropZone = $("#cookie-drop-zone");
-  const picker = $("#cookie-file-picker");
-  dropZone.addEventListener("click", () => picker.click());
-  dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("drag"); });
-  dropZone.addEventListener("dragleave", () => dropZone.classList.remove("drag"));
-  dropZone.addEventListener("drop", (e) => {
-    e.preventDefault();
-    dropZone.classList.remove("drag");
-    const file = e.dataTransfer?.files?.[0];
-    if (file) uploadCookieFile(file);
-  });
-  picker.addEventListener("change", () => {
-    const file = picker.files?.[0];
-    if (file) uploadCookieFile(file);
+  document.querySelectorAll("#cookie-mode-seg [data-mode]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.cookieModeDraft = btn.dataset.mode;
+      document.querySelectorAll("#cookie-mode-seg [data-mode]").forEach((b) => b.classList.toggle("active", b === btn));
+    });
   });
 
   $("#save-cookie-mode-btn").addEventListener("click", async () => {
@@ -1406,12 +1898,13 @@
       const res = await api("/api/settings/cookies", {
         method: "POST",
         body: JSON.stringify({
-          mode: $("#cookie-mode-select").value,
+          mode: state.cookieModeDraft,
           browser: $("#cookie-browser-input").value,
         }),
       });
       state.settings.cookies = res.cookies;
-      msg.textContent = "Cookie settings saved.";
+      msg.textContent = "Cookie mode saved.";
+      renderHeader();
       renderSettingsDrawer();
     } catch (err) {
       msg.textContent = err.message;
@@ -1422,14 +1915,230 @@
     const res = await api("/api/settings/cookies", { method: "DELETE" });
     state.settings.cookies = res.cookies;
     $("#cookie-settings-msg").textContent = "Cleared saved cookies.txt.";
+    renderHeader();
     renderSettingsDrawer();
   });
 
-  // Boot & background poll
+  window.addEventListener("message", (e) => {
+    if (e.data?.type === "klipo-youtube-auth") refreshSettings();
+  });
+
+  function toLocalInputValue(date) {
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function openBatchModal(runId) {
+    const run = state.runs.find((r) => r.id === runId);
+    if (!run || !(run.clips || []).length) return;
+    state.batch.runId = runId;
+    state.batch.selectedKeys = new Set(
+      run.clips.filter((c) => !c.youtube).map((c) => c.key)
+    );
+    if (state.batch.selectedKeys.size === 0) {
+      run.clips.forEach((c) => state.batch.selectedKeys.add(c.key));
+    }
+    if (!state.batch.startTime) {
+      const twoHoursAhead = new Date(Date.now() + 2 * 3600 * 1000);
+      twoHoursAhead.setMinutes(0, 0, 0);
+      state.batch.startTime = toLocalInputValue(twoHoursAhead);
+    }
+    $("#batch-error-box").style.display = "none";
+    $("#batch-backdrop").classList.add("open");
+    renderBatchModal();
+  }
+
+  function closeBatchModal() {
+    $("#batch-backdrop").classList.remove("open");
+  }
+
+  function batchScheduledTime(orderIdx) {
+    if (!state.batch.stagger || !state.batch.startTime) return null;
+    const base = new Date(state.batch.startTime);
+    if (Number.isNaN(base.getTime())) return null;
+    return new Date(base.getTime() + orderIdx * state.batch.intervalHours * 3600 * 1000);
+  }
+
+  function renderBatchModal() {
+    const run = state.runs.find((r) => r.id === state.batch.runId);
+    if (!run) { closeBatchModal(); return; }
+    const yt = state.settings?.youtube;
+
+    $("#batch-run-label").textContent = `${run.title} (${run.clips.length} clips)`;
+    $("#batch-yt-banner").innerHTML = yt?.connected
+      ? `<div class="banner green">Uploading to <strong>${esc(yt.channel_title || "YouTube channel")}</strong> sequentially.</div>`
+      : `<div class="banner amber">YouTube is not connected. <button type="button" class="link-btn" id="batch-open-settings" style="color:inherit;text-decoration:underline">Connect in Settings</button></div>`;
+    $("#batch-open-settings")?.addEventListener("click", () => {
+      closeBatchModal();
+      openSettings("youtube");
+    });
+
+    const categories = yt?.categories || [
+      ["20", "Gaming"], ["22", "People & Blogs"], ["24", "Entertainment"],
+      ["23", "Comedy"], ["27", "Education"], ["28", "Science & Technology"],
+    ];
+    $("#batch-category").innerHTML = categories.map(([id, name]) =>
+      `<option value="${esc(id)}" ${state.batch.category === id ? "selected" : ""}>${esc(name)}</option>`
+    ).join("");
+
+    document.querySelectorAll("#batch-privacy-seg [data-bprivacy]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.bprivacy === state.batch.privacy);
+    });
+    $("#batch-kids").checked = state.batch.madeForKids;
+    $("#batch-stagger-check").checked = state.batch.stagger;
+    $("#batch-stagger-fields").style.display = state.batch.stagger ? "grid" : "none";
+    $("#batch-start-time").value = state.batch.startTime;
+    $("#batch-interval").value = String(state.batch.intervalHours);
+
+    let selectedOrder = 0;
+    $("#batch-list").innerHTML = (run.clips || []).map((clip) => {
+      const checked = state.batch.selectedKeys.has(clip.key);
+      const draft = getDraft(clip);
+      let schedNote = "";
+      if (checked && state.batch.stagger) {
+        const dt = batchScheduledTime(selectedOrder);
+        selectedOrder += 1;
+        if (dt) schedNote = ` · Publishes ${dt.toLocaleString()}`;
+      }
+      const dur = clip.duration ? fmtDur(clip.duration) : fmtBytes(clip.size_bytes);
+      const statusTag = clip.youtube ? `<span class="tag green">Published</span>` : "";
+
+      return `
+        <label class="batch-row">
+          <input type="checkbox" data-batch-key="${esc(clip.key)}" ${checked ? "checked" : ""}>
+          <div style="min-width:0">
+            <div class="batch-row-title">${String(clip.index).padStart(2, "0")} · ${esc(draft.title)}</div>
+            <div class="batch-row-sub">${esc(dur)}${esc(schedNote)}</div>
+          </div>
+          ${statusTag}
+        </label>`;
+    }).join("");
+
+    $("#batch-list").querySelectorAll("[data-batch-key]").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        if (chk.checked) state.batch.selectedKeys.add(chk.dataset.batchKey);
+        else state.batch.selectedKeys.delete(chk.dataset.batchKey);
+        renderBatchModal();
+      });
+    });
+
+    const n = state.batch.selectedKeys.size;
+    const submitBtn = $("#batch-submit-btn");
+    submitBtn.textContent = n > 0 ? `Upload ${n} Clip${n === 1 ? "" : "s"} to YouTube` : "Select clips to upload";
+    submitBtn.disabled = !yt?.connected || n === 0;
+  }
+
+  $("#close-batch-btn").addEventListener("click", closeBatchModal);
+  $("#batch-backdrop").addEventListener("click", (e) => {
+    if (e.target === $("#batch-backdrop")) closeBatchModal();
+  });
+
+  document.querySelectorAll("#batch-privacy-seg [data-bprivacy]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.batch.privacy = btn.dataset.bprivacy;
+      renderBatchModal();
+    });
+  });
+  $("#batch-category").addEventListener("change", (e) => { state.batch.category = e.target.value; });
+  $("#batch-kids").addEventListener("change", (e) => { state.batch.madeForKids = e.target.checked; });
+  $("#batch-stagger-check").addEventListener("change", (e) => {
+    state.batch.stagger = e.target.checked;
+    renderBatchModal();
+  });
+  $("#batch-start-time").addEventListener("change", (e) => {
+    state.batch.startTime = e.target.value;
+    renderBatchModal();
+  });
+  $("#batch-interval").addEventListener("change", (e) => {
+    state.batch.intervalHours = Number(e.target.value) || 24;
+    renderBatchModal();
+  });
+  $("#batch-select-unuploaded").addEventListener("click", () => {
+    const run = state.runs.find((r) => r.id === state.batch.runId);
+    if (!run) return;
+    state.batch.selectedKeys = new Set(run.clips.filter((c) => !c.youtube).map((c) => c.key));
+    renderBatchModal();
+  });
+  $("#batch-select-all").addEventListener("click", () => {
+    const run = state.runs.find((r) => r.id === state.batch.runId);
+    if (!run) return;
+    state.batch.selectedKeys = new Set(run.clips.map((c) => c.key));
+    renderBatchModal();
+  });
+
+  $("#batch-submit-btn").addEventListener("click", async () => {
+    const run = state.runs.find((r) => r.id === state.batch.runId);
+    if (!run) return;
+    const errBox = $("#batch-error-box");
+    errBox.style.display = "none";
+
+    const chosen = (run.clips || []).filter((c) => state.batch.selectedKeys.has(c.key));
+    if (!chosen.length) return;
+
+    const items = chosen.map((clip, i) => {
+      const draft = getDraft(clip);
+      const sched = batchScheduledTime(i);
+      return {
+        path: clip.path,
+        manifest_path: clip.manifest_path,
+        title: draft.title,
+        description: draft.description,
+        tags: draft.tags,
+        category: state.batch.category,
+        privacy: state.batch.privacy,
+        publish_at: sched ? sched.toISOString() : null,
+        made_for_kids: state.batch.madeForKids,
+      };
+    });
+
+    const btn = $("#batch-submit-btn");
+    btn.disabled = true;
+    btn.textContent = `Queueing ${items.length} clip${items.length === 1 ? "" : "s"}...`;
+    try {
+      const res = await api("/api/youtube/upload-batch", {
+        method: "POST",
+        body: JSON.stringify({ items }),
+      });
+      for (const entry of (res.items || [])) {
+        state.uploadPolls[entry.key] = entry.upload;
+        pollUpload(entry.key, entry.uid);
+      }
+      closeBatchModal();
+      renderAll(true);
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.style.display = "block";
+      renderBatchModal();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeSettings();
+      closeBatchModal();
+      return;
+    }
+    const tag = document.activeElement?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if ($("#settings-backdrop").classList.contains("open") || $("#batch-backdrop").classList.contains("open")) return;
+    const list = allClips();
+    if (!list.length) return;
+    const idx = list.findIndex((x) => x.clip.key === state.selectedKey);
+    if (e.key === "ArrowDown" || e.key.toLowerCase() === "j") {
+      e.preventDefault();
+      const next = list[(idx + 1) % list.length];
+      state.selectedKey = next.clip.key;
+      renderAll(true);
+    } else if (e.key === "ArrowUp" || e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      const prev = list[(idx - 1 + list.length) % list.length];
+      state.selectedKey = prev.clip.key;
+      renderAll(true);
+    }
+  });
+
   Promise.all([refreshSettings(), refreshRuns()]);
-  setInterval(() => {
-    refreshRuns().catch(() => {});
-  }, 4000);
+  setInterval(() => { refreshRuns().catch(() => {}); }, 4000);
 })();
 </script>
 </body>
